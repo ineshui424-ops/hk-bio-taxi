@@ -443,7 +443,7 @@
             <div id="speed-display" class="hud-speed-val hud-font text-xl sm:text-3xl text-cyan-400">0</div>
             <div class="text-[8px] sm:text-[9px] text-slate-400 font-mono uppercase">KM/H</div>
           </div>
-          <div class="bg-slate-900/90 border-2 border-slate-700 rounded-2xl p-1 sm:p-1.5 backdrop-blur shadow-xl">
+          <div class="bg-slate-900/90 border-2 border-pink-400/80 rounded-2xl p-1 sm:p-1.5 backdrop-blur shadow-[0_0_18px_rgba(236,72,153,0.35)]">
             <canvas id="minimap" width="96" height="96" class="hud-minimap-canvas rounded-xl bg-slate-950 block"></canvas>
           </div>
         </div>
@@ -1278,6 +1278,12 @@
     let boostPads = [];
     let harborBoats = [];
     let neonSigns = [];
+    let skyDomeGroup = null;
+    let backdropGroup = null;
+    let taxiUnderglowMat = null;
+    let taxiHeadGlows = [];
+    let taxiTailGlows = [];
+    let sharedAssets = null;
 
     const CHUNK_SIZE = 60;
     const POOL_SIZE = 6;
@@ -1300,22 +1306,166 @@
     const CASH_GREEN = 0x22c55e;
     const CASH_DARK = 0x15803d;
 
+    function initSharedVisualAssets() {
+      if (sharedAssets) return sharedAssets;
+
+      // 1. Soft Additive Glow Sprite Texture
+      const glowCanvas = document.createElement('canvas');
+      glowCanvas.width = 128;
+      glowCanvas.height = 128;
+      const gCtx = glowCanvas.getContext('2d');
+      const grad = gCtx.createRadialGradient(64, 64, 2, 64, 64, 64);
+      grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
+      grad.addColorStop(0.28, 'rgba(255, 255, 255, 0.65)');
+      grad.addColorStop(0.65, 'rgba(255, 255, 255, 0.15)');
+      grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      gCtx.fillStyle = grad;
+      gCtx.fillRect(0, 0, 128, 128);
+      const glowTex = new THREE.CanvasTexture(glowCanvas);
+
+      // 2. Vice City Sunset Gradient Sky Texture
+      const skyCanvas = document.createElement('canvas');
+      skyCanvas.width = 32;
+      skyCanvas.height = 512;
+      const sCtx = skyCanvas.getContext('2d');
+      const skyGrad = sCtx.createLinearGradient(0, 0, 0, 512);
+      skyGrad.addColorStop(0.0, '#09051a');
+      skyGrad.addColorStop(0.28, '#2e1065');
+      skyGrad.addColorStop(0.45, '#9d174d');
+      skyGrad.addColorStop(0.55, '#fb923c');
+      skyGrad.addColorStop(0.62, '#fde047');
+      skyGrad.addColorStop(1.0, '#1e1b4b');
+      sCtx.fillStyle = skyGrad;
+      sCtx.fillRect(0, 0, 32, 512);
+      const skyTex = new THREE.CanvasTexture(skyCanvas);
+
+      // 3. Hong Kong Traditional Chinese Neon Sign Textures
+      const signConfigs = [
+        { text: '維港的士', sub: 'HARBOUR TAXI', color: '#ff2a85', bg: '#27071b' },
+        { text: '生物研究', sub: 'HKDSE BIO LAB', color: '#22d3ee', bg: '#06202b' },
+        { text: '尖東夜遊', sub: 'VICE KOWLOON', color: '#facc15', bg: '#261b04' },
+        { text: '茶餐廳', sub: 'MILK TEA 24H', color: '#4ade80', bg: '#052312' },
+        { text: '敢愛敢做', sub: '1987 ARCADE', color: '#c084fc', bg: '#1d0b2e' }
+      ];
+      const neonMaterials = signConfigs.map(cfg => {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 128;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = cfg.bg;
+        ctx.fillRect(0, 0, 256, 128);
+        ctx.strokeStyle = cfg.color;
+        ctx.lineWidth = 8;
+        ctx.strokeRect(8, 8, 240, 112);
+        ctx.fillStyle = '#ffffff';
+        ctx.shadowColor = cfg.color;
+        ctx.shadowBlur = 14;
+        ctx.font = 'bold 46px "PingFang HK", "Microsoft JhengHei", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(cfg.text, 128, 52);
+        ctx.font = 'bold 18px monospace';
+        ctx.fillStyle = cfg.color;
+        ctx.fillText(cfg.sub, 128, 98);
+        const tex = new THREE.CanvasTexture(c);
+        return new THREE.MeshStandardMaterial({
+          map: tex,
+          emissiveMap: tex,
+          emissive: 0xffffff,
+          emissiveIntensity: 0.95,
+          roughness: 0.25
+        });
+      });
+
+      // 4. HK Taxi Roof Sign & License Plate Textures
+      const roofC = document.createElement('canvas');
+      roofC.width = 128;
+      roofC.height = 64;
+      const rCtx = roofC.getContext('2d');
+      rCtx.fillStyle = '#facc15';
+      rCtx.fillRect(0, 0, 128, 64);
+      rCtx.strokeStyle = '#000';
+      rCtx.lineWidth = 4;
+      rCtx.strokeRect(2, 2, 124, 60);
+      rCtx.fillStyle = '#b91c1c';
+      rCtx.font = 'bold 34px "PingFang HK", sans-serif';
+      rCtx.textAlign = 'center';
+      rCtx.textBaseline = 'middle';
+      rCtx.fillText('的士', 64, 34);
+      const taxiRoofTex = new THREE.CanvasTexture(roofC);
+
+      const plateC = document.createElement('canvas');
+      plateC.width = 128;
+      plateC.height = 48;
+      const pCtx = plateC.getContext('2d');
+      pCtx.fillStyle = '#facc15';
+      pCtx.fillRect(0, 0, 128, 48);
+      pCtx.strokeStyle = '#000';
+      pCtx.lineWidth = 4;
+      pCtx.strokeRect(2, 2, 124, 44);
+      pCtx.fillStyle = '#0f172a';
+      pCtx.font = 'bold 26px monospace';
+      pCtx.textAlign = 'center';
+      pCtx.textBaseline = 'middle';
+      pCtx.fillText('BIO 100', 64, 25);
+      const plateTex = new THREE.CanvasTexture(plateC);
+
+      // 5. Shared Wet-Look Road, Water, Palm & Window Materials
+      const roadMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.34, metalness: 0.28 });
+      const waterMat = new THREE.MeshStandardMaterial({ color: 0x0c4a6e, roughness: 0.09, metalness: 0.78 });
+      const winMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfde047, emissiveIntensity: 0.55 });
+      const pinkWinMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, emissive: 0xec4899, emissiveIntensity: 0.45 });
+      const palmTrunkMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 });
+      const palmLeafMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.55, side: THREE.DoubleSide });
+
+      sharedAssets = {
+        glowTex,
+        skyTex,
+        neonMaterials,
+        taxiRoofTex,
+        plateTex,
+        roadMat,
+        waterMat,
+        winMat,
+        pinkWinMat,
+        palmTrunkMat,
+        palmLeafMat
+      };
+      return sharedAssets;
+    }
+
+    function createGlowSprite(colorHex, size, opacity) {
+      const assets = initSharedVisualAssets();
+      const mat = new THREE.SpriteMaterial({
+        map: assets.glowTex,
+        color: colorHex,
+        transparent: true,
+        opacity: opacity || 0.75,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const sp = new THREE.Sprite(mat);
+      sp.scale.set(size, size, 1);
+      return sp;
+    }
+
     function init3DWorld() {
       const container = document.getElementById('webgl-container');
       scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x38bdf8);
-      scene.fog = new THREE.FogExp2(0x7dd3fc, 0.0055);
+      scene.background = new THREE.Color(0x2e1065);
+      scene.fog = new THREE.FogExp2(0x6b21a8, 0.0045);
 
-      camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 600);
+      camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 700);
       renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
       renderer.setSize(window.innerWidth, window.innerHeight);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.15;
+      renderer.toneMappingExposure = 1.22;
       container.appendChild(renderer.domElement);
 
+      initSharedVisualAssets();
       setupLighting();
       createBackdropScenery();
       initChunkPool();
@@ -1333,12 +1483,13 @@
     }
 
     function setupLighting() {
-      scene.add(new THREE.AmbientLight(0xffffff, 0.85));
-      const hemi = new THREE.HemisphereLight(0xbae6fd, 0x334155, 0.45);
+      // Vice City Sunset Dual-Tone Lighting (Warm Sunset Gold + Cool Neon Cyan Rim)
+      scene.add(new THREE.AmbientLight(0xf3e8ff, 0.62));
+      const hemi = new THREE.HemisphereLight(0xf472b6, 0x1e1b4b, 0.85);
       scene.add(hemi);
 
-      const sun = new THREE.DirectionalLight(0xfffbeb, 1.35);
-      sun.position.set(50, 95, 45);
+      const sun = new THREE.DirectionalLight(0xffb36b, 1.45);
+      sun.position.set(-55, 65, 35);
       sun.castShadow = true;
       sun.shadow.mapSize.width = 1024;
       sun.shadow.mapSize.height = 1024;
@@ -1349,17 +1500,65 @@
       sun.shadow.camera.top = 60;
       sun.shadow.camera.bottom = -60;
       scene.add(sun);
+
+      const cityRim = new THREE.DirectionalLight(0x38bdf8, 0.45);
+      cityRim.position.set(45, 30, -25);
+      scene.add(cityRim);
     }
 
     function createBackdropScenery() {
-      // Distant Lion Rock / HK Mountain silhouette ridge along the far harbour horizon
-      const ridgeMat = new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.9 });
-      for (let i = 0; i < 12; i++) {
-        const peakH = 25 + Math.random() * 35;
-        const peak = new THREE.Mesh(new THREE.ConeGeometry(28 + Math.random() * 14, peakH, 5), ridgeMat);
-        peak.position.set(-140 - Math.random() * 40, peakH / 2 - 4, -260 + i * 48);
-        scene.add(peak);
+      const assets = initSharedVisualAssets();
+
+      // 1. Moving Vice City Sunset Sky Dome + Glowing Sun Disc
+      skyDomeGroup = new THREE.Group();
+      const skyGeo = new THREE.SphereGeometry(480, 24, 16);
+      const skyMat = new THREE.MeshBasicMaterial({ map: assets.skyTex, side: THREE.BackSide, fog: false, depthWrite: false });
+      const skyDome = new THREE.Mesh(skyGeo, skyMat);
+      skyDomeGroup.add(skyDome);
+
+      const sunMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, fog: false });
+      const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(30, 32), sunMat);
+      sunDisc.position.set(-55, 42, -370);
+      skyDomeGroup.add(sunDisc);
+
+      const sunGlow = createGlowSprite(0xfb7185, 165, 0.72);
+      sunGlow.position.set(-55, 42, -365);
+      skyDomeGroup.add(sunGlow);
+      scene.add(skyDomeGroup);
+
+      // 2. Distant Harbour Skyline (Lion Rock peaks + HK Island / Bank of China / IFC silhouettes)
+      backdropGroup = new THREE.Group();
+      const ridgeMat = new THREE.MeshStandardMaterial({ color: 0x311042, roughness: 0.95 });
+      for (let i = 0; i < 14; i++) {
+        const peakH = 26 + Math.random() * 34;
+        const peak = new THREE.Mesh(new THREE.ConeGeometry(30 + Math.random() * 14, peakH, 5), ridgeMat);
+        peak.position.set(-155 - Math.random() * 45, peakH / 2 - 4, -320 + i * 52);
+        backdropGroup.add(peak);
       }
+
+      const towerMat = new THREE.MeshStandardMaterial({ color: 0x1e1b4b, roughness: 0.45, metalness: 0.35 });
+      const accentPink = new THREE.MeshBasicMaterial({ color: 0xf472b6 });
+      const accentCyan = new THREE.MeshBasicMaterial({ color: 0x22d3ee });
+
+      for (let i = 0; i < 11; i++) {
+        const tz = -300 + i * 55;
+        const th = 42 + Math.floor(Math.random() * 48);
+        const tw = 12 + Math.random() * 8;
+        const tower = new THREE.Mesh(new THREE.BoxGeometry(tw, th, tw), towerMat);
+        tower.position.set(-132 - (i % 2) * 14, th / 2 - 2, tz);
+        backdropGroup.add(tower);
+
+        const strip = new THREE.Mesh(new THREE.BoxGeometry(tw + 0.4, 1.4, tw + 0.4), i % 2 === 0 ? accentCyan : accentPink);
+        strip.position.set(tower.position.x, th - 4, tz);
+        backdropGroup.add(strip);
+
+        if (i % 3 === 0) {
+          const spire = new THREE.Mesh(new THREE.ConeGeometry(1.2, 16, 4), accentCyan);
+          spire.position.set(tower.position.x, th + 6, tz);
+          backdropGroup.add(spire);
+        }
+      }
+      scene.add(backdropGroup);
     }
 
     function createLegoBrick(width, height, depth, color, studRows, studCols) {
@@ -1386,33 +1585,50 @@
     }
 
     function createLegoTaxiModel() {
+      const assets = initSharedVisualAssets();
       legoTaxiGroup = new THREE.Group();
 
-      const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x0f172a, opacity: 0.82, transparent: true, roughness: 0.1, metalness: 0.2 });
-      const wheelMat = new THREE.MeshStandardMaterial({ color: LEGO_BLACK, roughness: 0.75 });
-      const rimMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.6, roughness: 0.3 });
+      const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x090d1a, opacity: 0.86, transparent: true, roughness: 0.08, metalness: 0.35 });
+      const wheelMat = new THREE.MeshStandardMaterial({ color: LEGO_BLACK, roughness: 0.72 });
+      const rimMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.75, roughness: 0.2 });
 
       // Iconic Hong Kong Red Taxi body + Silver/White Roof
-      const base = createLegoBrick(2.4, 0.78, 4.6, LEGO_RED, 5, 3);
+      const base = createLegoBrick(2.4, 0.78, 4.6, 0xdc2626, 5, 3);
       base.position.y = 0.62;
       legoTaxiGroup.add(base);
 
-      // Front hood & bumper
-      const bumperMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.5, roughness: 0.3 });
-      const frontBumper = new THREE.Mesh(new THREE.BoxGeometry(2.45, 0.26, 0.25), bumperMat);
+      // Front hood grille & chrome bumpers
+      const bumperMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.75, roughness: 0.2 });
+      const frontBumper = new THREE.Mesh(new THREE.BoxGeometry(2.46, 0.24, 0.24), bumperMat);
       frontBumper.position.set(0, 0.42, -2.35);
-      const rearBumper = new THREE.Mesh(new THREE.BoxGeometry(2.45, 0.26, 0.25), bumperMat);
+      const rearBumper = new THREE.Mesh(new THREE.BoxGeometry(2.46, 0.24, 0.24), bumperMat);
       rearBumper.position.set(0, 0.42, 2.35);
-      legoTaxiGroup.add(frontBumper, rearBumper);
+      const grille = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.28, 0.08), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.8 }));
+      grille.position.set(0, 0.68, -2.32);
+      legoTaxiGroup.add(frontBumper, rearBumper, grille);
 
-      // Silver-white Roof
-      const roof = createLegoBrick(2.15, 0.56, 2.3, LEGO_WHITE, 3, 3);
+      // HK License Plates (Front & Rear)
+      const plateMat = new THREE.MeshBasicMaterial({ map: assets.plateTex });
+      const rearPlate = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 0.3), plateMat);
+      rearPlate.position.set(0, 0.62, 2.34);
+      const frontPlate = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 0.3), plateMat);
+      frontPlate.rotation.y = Math.PI;
+      frontPlate.position.set(0, 0.43, -2.48);
+      legoTaxiGroup.add(rearPlate, frontPlate);
+
+      // Metallic Silver-White Roof
+      const roof = createLegoBrick(2.15, 0.56, 2.3, 0xf1f5f9, 3, 3);
       roof.position.set(0, 1.72, 0.15);
       legoTaxiGroup.add(roof);
 
-      // Glowing Yellow TAXI Sign
-      const signMat = new THREE.MeshStandardMaterial({ color: LEGO_YELLOW, emissive: 0xfacc15, emissiveIntensity: 0.55 });
-      const taxiSign = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.28, 0.38), signMat);
+      // Glowing Yellow HK "的士" Roof Sign
+      const signMat = new THREE.MeshStandardMaterial({
+        map: assets.taxiRoofTex,
+        emissiveMap: assets.taxiRoofTex,
+        emissive: 0xfacc15,
+        emissiveIntensity: 0.65
+      });
+      const taxiSign = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.32, 0.38), signMat);
       taxiSign.position.set(0, 2.18, -0.15);
       legoTaxiGroup.add(taxiSign);
 
@@ -1421,12 +1637,21 @@
       cabin.position.set(0, 1.25, 0.15);
       legoTaxiGroup.add(cabin);
 
-      // Headlights (front is -Z)
-      const headMat = new THREE.MeshStandardMaterial({ color: 0xfef9c3, emissive: 0xfef08a, emissiveIntensity: 0.7 });
+      // Headlights + Additive Glow + Light Beams (front is -Z)
+      const headMat = new THREE.MeshStandardMaterial({ color: 0xfef9c3, emissive: 0xfef08a, emissiveIntensity: 1.1 });
+      const beamMat = new THREE.MeshBasicMaterial({ color: 0xfef9c3, transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+      const beamGeo = new THREE.ConeGeometry(1.3, 7.5, 14, 1, true);
+      beamGeo.rotateX(-Math.PI / 2);
+      taxiHeadGlows = [];
       [-0.78, 0.78].forEach(x => {
-        const hl = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.22, 0.1), headMat);
+        const hl = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.22, 0.1), headMat);
         hl.position.set(x, 0.72, -2.32);
-        legoTaxiGroup.add(hl);
+        const hGlow = createGlowSprite(0xfef08a, 1.8, 0.65);
+        hGlow.position.set(x, 0.72, -2.42);
+        const beam = new THREE.Mesh(beamGeo, beamMat);
+        beam.position.set(x, 0.58, -6.0);
+        legoTaxiGroup.add(hl, hGlow, beam);
+        taxiHeadGlows.push(hGlow);
       });
 
       // Side Mirrors
@@ -1436,6 +1661,20 @@
         m.position.set(x, 1.1, -0.75);
         legoTaxiGroup.add(m);
       });
+
+      // Underbody GTA Neon Glow (Pulses bright cyan during Nitro!)
+      taxiUnderglowMat = new THREE.MeshBasicMaterial({
+        map: assets.glowTex,
+        color: 0xec4899,
+        transparent: true,
+        opacity: 0.45,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const underglow = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 6.2), taxiUnderglowMat);
+      underglow.rotation.x = -Math.PI / 2;
+      underglow.position.set(0, 0.04, 0);
+      legoTaxiGroup.add(underglow);
 
       // Wheels (Front is -Z, Rear is +Z)
       const wheelGeo = new THREE.CylinderGeometry(0.45, 0.45, 0.34, 16);
@@ -1465,22 +1704,27 @@
         if (wp.front) frontWheelHubs.push(hub);
       });
 
-      // Tail / Brake Lights (rear is +Z)
+      // Tail / Brake Lights + Red Additive Glow (rear is +Z)
       brakeLightMats = [];
+      taxiTailGlows = [];
       [-0.82, 0.82].forEach(x => {
-        const bMat = new THREE.MeshStandardMaterial({ color: 0xff2222, emissive: 0x7f1d1d, emissiveIntensity: 0.5 });
-        const brake = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.22, 0.1), bMat);
+        const bMat = new THREE.MeshStandardMaterial({ color: 0xff2222, emissive: 0x991b1b, emissiveIntensity: 0.7 });
+        const brake = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.22, 0.1), bMat);
         brake.position.set(x, 0.72, 2.32);
-        legoTaxiGroup.add(brake);
+        const tGlow = createGlowSprite(0xff2244, 1.6, 0.45);
+        tGlow.position.set(x, 0.72, 2.45);
+        legoTaxiGroup.add(brake, tGlow);
         brakeLightMats.push(bMat);
+        taxiTailGlows.push(tGlow);
       });
 
       // Floating Phase-1 Boarding Arrow Marker above taxi
       taxiArrowMarker = new THREE.Group();
-      const arrowMat = new THREE.MeshStandardMaterial({ color: LEGO_YELLOW, emissive: 0xfacc15, emissiveIntensity: 0.7 });
+      const arrowMat = new THREE.MeshStandardMaterial({ color: LEGO_YELLOW, emissive: 0xfacc15, emissiveIntensity: 0.85 });
       const cone = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.9, 8), arrowMat);
       cone.rotation.x = Math.PI;
-      taxiArrowMarker.add(cone);
+      const arrowGlow = createGlowSprite(0xfacc15, 2.2, 0.65);
+      taxiArrowMarker.add(cone, arrowGlow);
       taxiArrowMarker.position.set(0, 3.6, 0);
       legoTaxiGroup.add(taxiArrowMarker);
 
@@ -1592,32 +1836,69 @@
       }
     }
 
+    function createPalmTree() {
+      const assets = initSharedVisualAssets();
+      const tree = new THREE.Group();
+      for (let i = 0; i < 4; i++) {
+        const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.16 - i * 0.02, 0.2 - i * 0.02, 1.35, 7), assets.palmTrunkMat);
+        seg.position.set(i * 0.12, 0.65 + i * 1.25, 0);
+        seg.rotation.z = -0.06 * i;
+        seg.castShadow = true;
+        tree.add(seg);
+      }
+      const topX = 0.42;
+      const topY = 5.1;
+      for (let f = 0; f < 6; f++) {
+        const frond = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 2.6), assets.palmLeafMat);
+        frond.position.set(topX, topY, 0);
+        frond.rotation.order = 'YXZ';
+        frond.rotation.y = (f / 6) * Math.PI * 2;
+        frond.rotation.x = 1.15;
+        tree.add(frond);
+      }
+      return tree;
+    }
+
     function createRoadChunk(zPos, isStartChunk) {
+      const assets = initSharedVisualAssets();
       const group = new THREE.Group();
       group.position.z = zPos;
 
-      // Road Surface
-      const roadMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 });
-      const road = new THREE.Mesh(new THREE.PlaneGeometry(16, CHUNK_SIZE), roadMat);
+      // Wet-Look Asphalt Road Surface (Reflects sunset & neon)
+      const road = new THREE.Mesh(new THREE.PlaneGeometry(16, CHUNK_SIZE), assets.roadMat);
       road.rotation.x = -Math.PI / 2;
       road.receiveShadow = true;
       group.add(road);
 
-      // Lane Markings
+      // Lane Markings + Glowing Cat's-Eye Studs
       const lineMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+      const catEyeMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
       for (let z = -CHUNK_SIZE / 2 + 2; z < CHUNK_SIZE / 2; z += 6) {
         [-2, 2].forEach(x => {
           const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 3), lineMat);
           dash.rotation.x = -Math.PI / 2;
           dash.position.set(x, 0.02, z);
           group.add(dash);
+
+          const stud = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.05, 0.18), catEyeMat);
+          stud.position.set(x, 0.025, z + 2.6);
+          group.add(stud);
         });
+      }
+
+      // Zebra Crosswalk near start of chunk
+      const zebraMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.75 });
+      for (let zx = -6.5; zx <= 6.5; zx += 1.6) {
+        const stripe = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 3.2), zebraMat);
+        stripe.rotation.x = -Math.PI / 2;
+        stripe.position.set(zx, 0.02, -CHUNK_SIZE / 2 + 4);
+        group.add(stripe);
       }
 
       // Red/White Curbs
       [-8.15, 8.15].forEach(x => {
         for (let z = -CHUNK_SIZE / 2 + 2.5; z < CHUNK_SIZE / 2; z += 5) {
-          const cMat = new THREE.MeshStandardMaterial({ color: (Math.abs(Math.floor(z)) % 2 === 0) ? 0xef4444 : 0xf8fafc, roughness: 0.5 });
+          const cMat = new THREE.MeshStandardMaterial({ color: (Math.abs(Math.floor(z)) % 2 === 0) ? 0xef4444 : 0xf8fafc, roughness: 0.45 });
           const curb = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.25, 4.8), cMat);
           curb.position.set(x, 0.12, z);
           group.add(curb);
@@ -1626,20 +1907,26 @@
 
       // Sidewalks (Promenade on Left, City Pavement on Right)
       [-9.8, 9.8].forEach(x => {
-        const walk = createLegoBrick(3.2, 0.4, CHUNK_SIZE, 0x94a3b8, 12, 2);
+        const walk = createLegoBrick(3.2, 0.4, CHUNK_SIZE, 0x64748b, 12, 2);
         walk.position.set(x, 0.2, 0);
         group.add(walk);
       });
 
-      // LEFT SIDE: Victoria Harbour Promenade + Sea + Boats
-      const waterMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.15, metalness: 0.35 });
-      const water = new THREE.Mesh(new THREE.PlaneGeometry(180, CHUNK_SIZE), waterMat);
+      // LEFT SIDE: Reflective Vice City Victoria Harbour + Sea + Boats
+      const water = new THREE.Mesh(new THREE.PlaneGeometry(200, CHUNK_SIZE), assets.waterMat);
       water.rotation.x = -Math.PI / 2;
-      water.position.set(-101, -0.35, 0);
+      water.position.set(-111, -0.35, 0);
       group.add(water);
 
-      // Harbourfront railing & street lamps
-      const railMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.4, roughness: 0.3 });
+      // Sunset shimmer streak on water
+      const shimmerMat = new THREE.MeshBasicMaterial({ color: 0xf472b6, transparent: true, opacity: 0.14 });
+      const shimmer = new THREE.Mesh(new THREE.PlaneGeometry(18, CHUNK_SIZE), shimmerMat);
+      shimmer.rotation.x = -Math.PI / 2;
+      shimmer.position.set(-34, -0.32, 0);
+      group.add(shimmer);
+
+      // Harbourfront railing, street lamps with glow halos, & Vice City palm trees
+      const railMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.5, roughness: 0.25 });
       const railBar = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.12, CHUNK_SIZE), railMat);
       railBar.position.set(-11.2, 1.05, 0);
       group.add(railBar);
@@ -1648,13 +1935,21 @@
         post.position.set(-11.2, 0.7, rz);
         group.add(post);
 
-        // Promenade LEGO Lamp
-        const lampPole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 4.2, 8), new THREE.MeshStandardMaterial({ color: 0x334155 }));
-        lampPole.position.set(-10.5, 2.3, rz);
-        const lampHead = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 10), new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfacc15, emissiveIntensity: 0.6 }));
-        lampHead.position.set(-10.5, 4.45, rz);
-        group.add(lampPole, lampHead);
+        const lampPole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 4.4, 8), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.5 }));
+        lampPole.position.set(-10.5, 2.4, rz);
+        const lampHead = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 10), new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfacc15, emissiveIntensity: 1.0 }));
+        lampHead.position.set(-10.5, 4.65, rz);
+        const lampGlow = createGlowSprite(0xfb7185, 3.6, 0.55);
+        lampGlow.position.set(-10.5, 4.65, rz);
+        group.add(lampPole, lampHead, lampGlow);
       }
+
+      // Tropical Palm Trees along both sides
+      [-10.4, 10.6].forEach((px, sideIdx) => {
+        const palm = createPalmTree();
+        palm.position.set(px, 0.4, -10 + sideIdx * 24);
+        group.add(palm);
+      });
 
       // Occasional LEGO Star Ferry / Junk Boat on Victoria Harbour
       if (Math.random() < 0.55) {
@@ -1664,30 +1959,30 @@
         harborBoats.push({ mesh: boat, baseZ: boat.position.z, phase: Math.random() * Math.PI * 2 });
       }
 
-      // RIGHT SIDE: Hong Kong LEGO Skyscrapers + Neon Signs + Palm Trees
+      // RIGHT SIDE: Hong Kong LEGO Skyscrapers + Authentic Chinese Neon Signs
       for (let bz = -CHUNK_SIZE / 2 + 10; bz < CHUNK_SIZE / 2; bz += 19) {
-        const h = 11 + Math.floor(Math.random() * 16);
-        const color = [LEGO_RED, LEGO_BLUE, LEGO_GREEN, LEGO_YELLOW, 0xec4899, 0x8b5cf6, 0x0ea5e9][Math.floor(Math.random() * 7)];
+        const h = 13 + Math.floor(Math.random() * 18);
+        const color = [0x1e293b, 0x312e81, 0x4c1d95, 0x831843, 0x0f172a, 0x164e63][Math.floor(Math.random() * 6)];
         const bldg = createLegoBrick(8.5, h, 13, color, 6, 4);
         bldg.position.set(16.8, h / 2, bz);
         group.add(bldg);
 
-        // Glowing windows strip
-        const winMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfde047, emissiveIntensity: 0.45 });
+        // Glowing warm & neon window strips
+        const wMat = (Math.random() > 0.35) ? assets.winMat : assets.pinkWinMat;
         for (let wy = 3; wy < h - 2; wy += 3.2) {
-          const win = new THREE.Mesh(new THREE.BoxGeometry(0.15, 1.1, 8.5), winMat);
+          const win = new THREE.Mesh(new THREE.BoxGeometry(0.15, 1.1, 8.5), wMat);
           win.position.set(12.5, wy, bz);
           group.add(win);
         }
 
-        // Protruding HK Neon Sign
-        if (Math.random() < 0.7) {
-          const signColors = [0xff007f, 0x00f0ff, 0xfacc15, 0x4ade80];
-          const sc = signColors[Math.floor(Math.random() * signColors.length)];
-          const signMat = new THREE.MeshStandardMaterial({ color: sc, emissive: sc, emissiveIntensity: 0.8 });
-          const neon = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.4, 0.35), signMat);
-          neon.position.set(10.8, 5.2 + Math.random() * 3.5, bz);
-          group.add(neon);
+        // Protruding HK Traditional Chinese Neon Sign
+        if (Math.random() < 0.85) {
+          const signMat = assets.neonMaterials[Math.floor(Math.random() * assets.neonMaterials.length)];
+          const neon = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1.8, 0.35), signMat);
+          neon.position.set(10.6, 5.4 + Math.random() * 3.5, bz);
+          const signGlow = createGlowSprite(0xf472b6, 5.2, 0.38);
+          signGlow.position.set(10.6, neon.position.y, bz);
+          group.add(neon, signGlow);
           neonSigns.push(neon);
         }
       }
@@ -2206,6 +2501,8 @@
       camera.updateProjectionMatrix();
       camera.position.set(playerPos.x * 0.6, 5.8, playerPos.z + camCfg.p1Z);
       camera.lookAt(playerPos.x * 0.5, 1.2, playerPos.z - 2);
+      if (skyDomeGroup) skyDomeGroup.position.z = camera.position.z;
+      if (backdropGroup) backdropGroup.position.z = camera.position.z;
 
       const dist = Math.hypot(playerPos.x - taxiPhysics.x, playerPos.z - taxiPhysics.z);
       const hint = document.getElementById('action-hint');
@@ -2305,10 +2602,22 @@
         w.rotation.x -= taxiPhysics.speed * 0.85 * dt;
       });
 
-      // Brake lights glow bright when braking
+      // Brake lights glow bright when braking + Underbody Nitro neon pulse
       brakeLightMats.forEach(m => {
-        m.emissiveIntensity = keys.s ? 2.0 : 0.45;
+        m.emissiveIntensity = keys.s ? 2.4 : 0.65;
       });
+      taxiTailGlows.forEach(g => {
+        g.material.opacity = keys.s ? 0.92 : 0.42;
+      });
+      if (taxiUnderglowMat) {
+        if (nitroActive) {
+          taxiUnderglowMat.color.setHex(0x22d3ee);
+          taxiUnderglowMat.opacity = 0.75 + Math.sin(worldClock * 20) * 0.15;
+        } else {
+          taxiUnderglowMat.color.setHex(0xec4899);
+          taxiUnderglowMat.opacity = 0.42;
+        }
+      }
 
       // Move Forward (Frame-rate independent)
       taxiPhysics.z -= taxiPhysics.speed * 2.05 * dt;
@@ -2322,20 +2631,25 @@
       const kmh = Math.floor(Math.abs(taxiPhysics.speed) * 230);
       document.getElementById('speed-display').textContent = kmh;
 
-      // Camera Follow Taxi (Adaptive across all aspect ratios)
+      // Camera Follow Taxi (Adaptive across all aspect ratios + slight Nitro shake)
       const camCfg = getResponsiveCameraConfig();
       const targetCamZ = taxiPhysics.z + (nitroActive ? camCfg.nitroCamZ : camCfg.camZ);
       const targetCamY = nitroActive ? 5.2 : 4.7;
       const targetFOV = nitroActive ? camCfg.nitroFOV : camCfg.baseFOV;
+      const shakeX = nitroActive ? (Math.random() - 0.5) * 0.09 : 0;
+      const shakeY = nitroActive ? (Math.random() - 0.5) * 0.06 : 0;
 
       const camLerp = 1 - Math.pow(0.88, dt);
       camera.fov += (targetFOV - camera.fov) * camLerp;
       camera.updateProjectionMatrix();
 
       camera.position.z += (targetCamZ - camera.position.z) * camLerp;
-      camera.position.y += (targetCamY - camera.position.y) * camLerp;
-      camera.position.x += (taxiPhysics.x * 0.35 - camera.position.x) * camLerp;
+      camera.position.y += (targetCamY + shakeY - camera.position.y) * camLerp;
+      camera.position.x += (taxiPhysics.x * 0.35 + shakeX - camera.position.x) * camLerp;
       camera.lookAt(taxiPhysics.x * 0.7, 1.1, taxiPhysics.z - 8);
+
+      if (skyDomeGroup) skyDomeGroup.position.z = camera.position.z;
+      if (backdropGroup) backdropGroup.position.z = camera.position.z;
 
       if (nitroSpeedLines) {
         nitroSpeedLines.position.set(taxiPhysics.x, 2, taxiPhysics.z);
@@ -2492,13 +2806,20 @@
       const mainZ = gamePhase === 1 ? playerPos.z : taxiPhysics.z;
       const mainX = gamePhase === 1 ? playerPos.x : taxiPhysics.x;
 
-      // Harbour water left, road center, city right
-      minimapCtx.fillStyle = '#0369a1';
+      // GTA Vice City Radar Palette
+      minimapCtx.fillStyle = '#0c1938';
       minimapCtx.fillRect(0, 0, 22, 96);
-      minimapCtx.fillStyle = '#334155';
+      minimapCtx.fillStyle = '#1e1b3a';
       minimapCtx.fillRect(22, 0, 52, 96);
-      minimapCtx.fillStyle = '#1e293b';
+      minimapCtx.fillStyle = '#2b123f';
       minimapCtx.fillRect(74, 0, 22, 96);
+
+      minimapCtx.strokeStyle = 'rgba(236, 72, 153, 0.25)';
+      minimapCtx.lineWidth = 1;
+      minimapCtx.beginPath();
+      minimapCtx.moveTo(39, 0); minimapCtx.lineTo(39, 96);
+      minimapCtx.moveTo(57, 0); minimapCtx.lineTo(57, 96);
+      minimapCtx.stroke();
 
       // Cash markers
       const wp = new THREE.Vector3();
@@ -2510,12 +2831,12 @@
         if (relZ < 20 && relZ > -110) {
           const mapY = 76 + (relZ / 110) * 70;
           const mapX = 48 + (wp.x / 8) * 20;
-          minimapCtx.fillRect(mapX - 2, mapY - 2, 4, 4);
+          minimapCtx.fillRect(mapX - 2.5, mapY - 2.5, 5, 5);
         }
       });
 
       // NPC cars
-      minimapCtx.fillStyle = '#60a5fa';
+      minimapCtx.fillStyle = '#38bdf8';
       npcVehicles.forEach(npc => {
         const relZ = npc.mesh.position.z - mainZ;
         if (relZ < 20 && relZ > -110) {
@@ -2525,11 +2846,20 @@
         }
       });
 
-      // Player / Taxi dot
+      // GTA Player / Taxi Directional Chevron
+      const px = 48 + (mainX / 8) * 20;
+      const py = 76;
       minimapCtx.fillStyle = '#facc15';
+      minimapCtx.strokeStyle = '#000000';
+      minimapCtx.lineWidth = 1.5;
       minimapCtx.beginPath();
-      minimapCtx.arc(48 + (mainX / 8) * 20, 76, 4.5, 0, Math.PI * 2);
+      minimapCtx.moveTo(px, py - 6);
+      minimapCtx.lineTo(px + 5, py + 5);
+      minimapCtx.lineTo(px, py + 2.5);
+      minimapCtx.lineTo(px - 5, py + 5);
+      minimapCtx.closePath();
       minimapCtx.fill();
+      minimapCtx.stroke();
     }
 
     /* =========================================================================
