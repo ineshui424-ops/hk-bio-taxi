@@ -192,19 +192,58 @@
 
     @keyframes nitroFlash { 0%,100% { opacity: 0.05; } 50% { opacity: 0.25; } }
     #nitro-screen-flash { animation: nitroFlash 0.25s ease-in-out infinite; pointer-events: none; }
+
+    /* Mobile & Multi-Aspect-Ratio Adaptive Rules */
+    .hud-safe {
+      padding-top: max(10px, env(safe-area-inset-top));
+      padding-right: max(12px, env(safe-area-inset-right));
+      padding-bottom: max(10px, env(safe-area-inset-bottom));
+      padding-left: max(12px, env(safe-area-inset-left));
+    }
+
+    .touch-only-inline { display: none; }
+    .desktop-only-inline { display: block; }
+    @media (hover: none) and (pointer: coarse) {
+      .touch-only-inline { display: flex; }
+      .desktop-only-inline { display: none; }
+    }
+    body.is-touch-device .touch-only-inline { display: flex; }
+    body.is-touch-device .desktop-only-inline { display: none; }
+
+    /* Compact Landscape Mode (phones in landscape: height <= 500px) */
+    @media (max-height: 500px) {
+      .hud-meter-card { padding: 6px 10px !important; border-width: 3px !important; }
+      .hud-meter-val { font-size: 1rem !important; padding: 2px 8px !important; }
+      .hud-timer-card { padding: 6px 10px !important; }
+      .hud-timer-val { font-size: 1.25rem !important; }
+      .hud-phase-badge { font-size: 10px !important; padding: 2px 6px !important; max-width: 175px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .hud-minimap-canvas { width: 64px !important; height: 64px !important; }
+      .hud-speed-card { padding: 6px 10px !important; }
+      .hud-speed-val { font-size: 1.35rem !important; }
+      .crazy-panel { padding: 14px 18px !important; max-height: 94dvh !important; overflow-y: auto !important; }
+      .gta-logo-card { padding: 10px 12px !important; margin-bottom: 8px !important; }
+      .gta-logo-en { font-size: 1.5rem !important; }
+    }
+
+    /* Narrow Portrait Phones (width <= 420px) */
+    @media (max-width: 420px) {
+      .hud-minimap-canvas { width: 70px !important; height: 70px !important; }
+      .hud-meter-val { font-size: 1.05rem !important; }
+      .hud-timer-val { font-size: 1.35rem !important; }
+    }
   </style>
 </head>
 <body class="select-none text-slate-900">
 
   <div id="webgl-container"></div>
 
-  <div id="ui-layer" class="relative z-10 w-full h-full pointer-events-none">
+  <div id="ui-layer" class="relative z-10 w-full h-[100dvh] pointer-events-none">
 
     <div id="nitro-screen-flash" class="hidden absolute inset-0 bg-cyan-400/25 z-50 pointer-events-none"></div>
 
     <!-- 1. AUTH & LEADERBOARD MODAL (GTA VI VICE CITY POSTER STYLE) -->
-    <div id="auth-modal" class="pointer-events-auto absolute inset-0 gta-auth-bg backdrop-blur-md flex justify-center items-center p-4 overflow-y-auto">
-      <div class="crazy-panel max-w-4xl w-full p-6 md:p-8 flex flex-col md:flex-row gap-8 relative overflow-hidden my-auto">
+    <div id="auth-modal" class="pointer-events-auto absolute inset-0 gta-auth-bg backdrop-blur-md flex justify-center items-center p-3 sm:p-4 overflow-y-auto">
+      <div class="crazy-panel max-w-4xl w-full p-5 sm:p-6 md:p-8 flex flex-col md:flex-row gap-6 md:gap-8 relative overflow-y-auto max-h-[94dvh] my-auto">
 
         <div class="absolute top-0 left-0 right-0 h-2.5 checker-pattern"></div>
 
@@ -287,122 +326,126 @@
     </div>
 
     <!-- 3. ARCADE HUD OVERLAY -->
-    <div id="hud-container" class="hidden absolute inset-0 pointer-events-none p-4 md:p-6 flex flex-col justify-between">
-      <div class="flex justify-between items-start gap-2">
+    <div id="hud-container" class="hidden absolute inset-0 pointer-events-none hud-safe flex flex-col justify-between overflow-hidden">
+
+      <!-- Fullscreen Dynamic Touch Joystick Capture Layer (sits behind HUD buttons, activates on press anywhere) -->
+      <div id="touch-joystick-zone" class="absolute inset-0 z-10 pointer-events-auto" style="touch-action: none;"></div>
+
+      <!-- Floating Dynamic Joystick Visual (Hidden until screen is pressed) -->
+      <div id="floating-joystick" class="fixed pointer-events-none hidden z-30" style="transform: translate(-50%, -50%);">
+        <div class="w-28 h-28 rounded-full border-2 border-pink-400/85 bg-slate-950/45 backdrop-blur-sm shadow-[0_0_24px_rgba(236,72,153,0.45)] flex items-center justify-center relative">
+          <div class="absolute inset-2 rounded-full border border-white/15"></div>
+          <div id="joystick-knob" class="w-12 h-12 rounded-full bg-gradient-to-br from-yellow-300 via-pink-500 to-purple-600 border-2 border-white shadow-[0_4px_12px_rgba(0,0,0,0.6)] transition-transform duration-75"></div>
+        </div>
+      </div>
+
+      <!-- Top HUD Row -->
+      <div class="relative z-20 flex justify-between items-start gap-2 pointer-events-none">
         <!-- Left HUD: Meter + Combo + Nitro -->
-        <div class="flex flex-col gap-2">
-          <div class="bg-red-600 border-4 border-yellow-400 rounded-2xl p-2.5 md:p-3 shadow-2xl backdrop-blur text-white">
-            <div class="flex justify-between items-center gap-3 mb-1">
-              <span class="text-[10px] text-yellow-300 font-black tracking-widest uppercase">TAXI METER 跳表器</span>
-              <span id="turbo-badge" class="hidden text-[9px] bg-cyan-400 text-black px-1.5 py-0.5 rounded font-black animate-pulse">⚡ LEGO NITRO ⚡</span>
+        <div class="flex flex-col gap-1.5 sm:gap-2 min-w-0 max-w-[48%]">
+          <div class="hud-meter-card bg-red-600 border-3 sm:border-4 border-yellow-400 rounded-2xl p-2 sm:p-3 shadow-2xl backdrop-blur text-white">
+            <div class="flex justify-between items-center gap-2 mb-0.5 sm:mb-1">
+              <span class="text-[9px] sm:text-[10px] text-yellow-300 font-black tracking-wider uppercase truncate">TAXI METER 跳表</span>
+              <span id="turbo-badge" class="hidden text-[8px] sm:text-[9px] bg-cyan-400 text-black px-1.5 py-0.5 rounded font-black animate-pulse shrink-0">⚡ NITRO</span>
             </div>
-            <div id="meter-display" class="digital-meter text-xl md:text-2xl font-bold px-3 py-1 rounded-lg">HK$ 29.00</div>
+            <div id="meter-display" class="hud-meter-val digital-meter text-lg sm:text-2xl font-bold px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-lg whitespace-nowrap">HK$ 29.00</div>
           </div>
-          <div class="bg-slate-900/90 border-2 border-slate-700 rounded-xl p-2 px-3 backdrop-blur flex items-center justify-between text-xs text-white">
+          <div class="bg-slate-900/90 border-2 border-slate-700 rounded-xl p-1.5 sm:p-2 px-2.5 sm:px-3 backdrop-blur flex items-center justify-between text-[11px] sm:text-xs text-white">
             <span class="text-slate-400">Combo 連答</span>
             <span id="combo-display" class="font-bold text-green-400">0 題</span>
           </div>
-          <div id="nitro-gauge-wrap" class="hidden bg-slate-900/90 border-2 border-cyan-500 rounded-xl p-2 px-3 backdrop-blur">
-            <div class="flex items-center justify-between text-xs text-white mb-1">
+          <div id="nitro-gauge-wrap" class="hidden bg-slate-900/90 border-2 border-cyan-500 rounded-xl p-1.5 sm:p-2 px-2.5 sm:px-3 backdrop-blur">
+            <div class="flex items-center justify-between text-[11px] sm:text-xs text-white mb-1">
               <span class="text-cyan-400 font-bold">⚡ NITRO</span>
               <span id="nitro-time-left" class="font-mono text-cyan-300">5.0s</span>
             </div>
-            <div class="w-full bg-slate-700 rounded-full h-2 overflow-hidden">
+            <div class="w-full bg-slate-700 rounded-full h-1.5 sm:h-2 overflow-hidden">
               <div id="nitro-gauge-bar" class="h-full bg-gradient-to-r from-cyan-400 via-blue-500 to-indigo-500 rounded-full transition-all duration-100" style="width:100%"></div>
             </div>
           </div>
         </div>
 
         <!-- Right HUD: Timer + Controls -->
-        <div class="flex flex-col items-end gap-2">
-          <div class="bg-slate-900/90 border-2 border-slate-700 rounded-2xl p-3 md:p-4 text-right backdrop-blur shadow-xl text-white">
-            <div class="flex items-center justify-end gap-2 mb-1">
-              <div class="text-[10px] text-slate-400 font-mono uppercase">Remaining Time</div>
+        <div class="flex flex-col items-end gap-1.5 min-w-0 max-w-[50%]">
+          <div class="hud-timer-card bg-slate-900/90 border-2 border-slate-700 rounded-2xl p-2 sm:p-3.5 text-right backdrop-blur shadow-xl text-white">
+            <div class="flex items-center justify-end gap-1.5 sm:gap-2 mb-0.5 sm:mb-1">
+              <div class="hidden sm:block text-[10px] text-slate-400 font-mono uppercase">Remaining</div>
               <div class="pointer-events-auto flex gap-1.5">
                 <button id="btn-mute" onclick="toggleMute()" title="切換音效" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded-lg px-2 py-0.5 text-xs cursor-pointer">🔊</button>
                 <button id="btn-pause" onclick="togglePause()" title="暫停 (P)" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded-lg px-2 py-0.5 text-xs cursor-pointer">⏸</button>
               </div>
             </div>
-            <div id="timer-display" class="text-2xl md:text-3xl font-mono font-black text-amber-400">01:00</div>
-            <div id="phase-badge" class="mt-1 text-[11px] px-2.5 py-1 bg-blue-600/90 rounded-lg text-white inline-block font-semibold shadow-md">階段一：控制 LEGO 小人走到的士旁</div>
+            <div id="timer-display" class="hud-timer-val text-xl sm:text-3xl font-mono font-black text-amber-400">01:00</div>
+            <div id="phase-badge" class="hud-phase-badge mt-1 text-[10px] sm:text-[11px] px-2 sm:px-2.5 py-0.5 sm:py-1 bg-blue-600/90 rounded-lg text-white inline-block font-semibold shadow-md leading-tight">階段一：控制小人走到的士旁</div>
           </div>
         </div>
       </div>
 
       <!-- Center Floating Notifications -->
-      <div class="flex flex-col items-center gap-2">
-        <div id="floating-score-layer" class="h-10 flex items-center justify-center"></div>
+      <div class="relative z-20 flex flex-col items-center gap-2 px-2 text-center pointer-events-none">
+        <div id="floating-score-layer" class="h-9 sm:h-10 flex items-center justify-center"></div>
 
         <div id="cash-pickup-notify" class="hidden">
-          <div class="bg-green-500 text-white border-4 border-green-300 px-6 py-2.5 rounded-full font-bold text-sm shadow-xl animate-bounce flex items-center gap-2">
+          <div class="bg-green-500 text-white border-4 border-green-300 px-4 sm:px-6 py-2 rounded-full font-bold text-xs sm:text-sm shadow-xl animate-bounce flex items-center gap-2">
             💵 撿到立體鈔票！車輛已停車，請回答問題！
           </div>
         </div>
 
         <div id="boost-notify" class="hidden">
-          <div class="bg-cyan-500 text-slate-950 border-4 border-white px-6 py-2 rounded-full font-black text-sm shadow-xl animate-pulse flex items-center gap-2">
+          <div class="bg-cyan-500 text-slate-950 border-4 border-white px-4 sm:px-6 py-1.5 sm:py-2 rounded-full font-black text-xs sm:text-sm shadow-xl animate-pulse flex items-center gap-2">
             ⚡ 踏中維港加速帶！+HK$ 5.00 衝刺中！
           </div>
         </div>
 
         <div id="penalty-notify" class="hidden">
-          <div class="bg-red-600 text-yellow-300 border-4 border-red-400 px-6 py-2.5 rounded-full font-bold text-sm shadow-xl animate-bounce flex items-center gap-2">
+          <div class="bg-red-600 text-yellow-300 border-4 border-red-400 px-4 sm:px-6 py-2 rounded-full font-bold text-xs sm:text-sm shadow-xl animate-bounce flex items-center gap-2">
             ⚠️ 答錯！扣減 HK$ 15.00 車資並失控旋轉！
           </div>
         </div>
 
         <div id="crash-notify" class="hidden">
-          <div class="bg-orange-600 text-white border-4 border-yellow-300 px-6 py-2 rounded-full font-bold text-sm shadow-xl animate-bounce flex items-center gap-2">
+          <div class="bg-orange-600 text-white border-4 border-yellow-300 px-4 sm:px-6 py-1.5 sm:py-2 rounded-full font-bold text-xs sm:text-sm shadow-xl animate-bounce flex items-center gap-2">
             💥 撞車失控！Combo 重置！
           </div>
         </div>
 
-        <button id="action-hint" onclick="handleActionTrigger()" class="pointer-events-auto bg-yellow-400 text-red-900 border-4 border-red-600 px-7 py-3 rounded-full font-bold text-sm shadow-xl animate-bounce hidden cursor-pointer">
-          🚕 [ 按 E / Space 鍵 或 點擊這裡 ] 登上 LEGO 的士
+        <button id="action-hint" onclick="handleActionTrigger()" class="pointer-events-auto bg-yellow-400 text-red-900 border-4 border-red-600 px-5 sm:px-7 py-2.5 sm:py-3 rounded-full font-bold text-xs sm:text-sm shadow-xl animate-bounce hidden cursor-pointer">
+          🚕 [ 點擊這裡 或 按 E ] 登上 LEGO 的士
         </button>
 
-        <div id="controls-tip" class="bg-slate-900/75 text-slate-200 border border-slate-600 px-4 py-1.5 rounded-full text-xs font-medium hidden">
-          操作提示：按 <span class="text-yellow-300 font-bold">W / ▲</span> 踩油門前進 · <span class="text-yellow-300 font-bold">A / D</span> 切換三條車道撿取 💵 鈔票
+        <div id="controls-tip" class="bg-slate-900/80 text-slate-200 border border-slate-600 px-4 py-1.5 rounded-full text-[11px] sm:text-xs font-medium hidden">
+          操作提示：按住屏幕拖動搖桿即可加速與切換車道（或使用鍵盤 WASD）
         </div>
       </div>
 
-      <!-- Bottom HUD: Speedometer & Minimap -->
-      <div class="flex justify-between items-end gap-2">
-        <div class="flex flex-col gap-1.5 items-start">
-          <div id="bgm-status-pill" class="pointer-events-auto bg-slate-900/90 border border-pink-500/60 rounded-xl px-3 py-1.5 text-[11px] text-pink-200 backdrop-blur inline-flex flex-wrap items-center gap-2 w-fit shadow-lg">
+      <!-- Bottom HUD: BGM Pill + Actions + Speedometer + Minimap -->
+      <div class="relative z-20 flex justify-between items-end gap-2 pointer-events-none">
+        <div class="flex flex-col gap-1.5 items-start min-w-0 max-w-[56%] sm:max-w-none">
+          <div id="bgm-status-pill" class="pointer-events-auto bg-slate-900/90 border border-pink-500/60 rounded-xl px-2.5 sm:px-3 py-1 sm:py-1.5 text-[10px] sm:text-[11px] text-pink-200 backdrop-blur inline-flex flex-wrap items-center gap-1.5 sm:gap-2 w-fit shadow-lg max-w-full">
             <span>🎵</span>
-            <span id="bgm-status-text">林子祥 - 敢愛敢做 (準備中)</span>
-            <button type="button" onclick="openYouTubeExternalTab()" class="bg-pink-700/80 hover:bg-pink-600 text-white px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer">開原曲分頁</button>
-            <button type="button" onclick="triggerMP3Upload()" class="bg-purple-700/80 hover:bg-purple-600 text-white px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer">換MP3</button>
+            <span id="bgm-status-text" class="truncate max-w-[130px] sm:max-w-none">林子祥 - 敢愛敢做</span>
+            <button type="button" onclick="openYouTubeExternalTab()" class="bg-pink-700/80 hover:bg-pink-600 text-white px-1.5 sm:px-2 py-0.5 rounded text-[9px] sm:text-[10px] font-bold cursor-pointer shrink-0">原曲</button>
+            <button type="button" onclick="triggerMP3Upload()" class="bg-purple-700/80 hover:bg-purple-600 text-white px-1.5 sm:px-2 py-0.5 rounded text-[9px] sm:text-[10px] font-bold cursor-pointer shrink-0">MP3</button>
           </div>
-          <div class="hidden md:block bg-slate-900/80 border border-slate-700 rounded-xl px-3 py-1.5 text-[11px] text-slate-300 backdrop-blur">
+          <div class="desktop-only-inline bg-slate-900/80 border border-slate-700 rounded-xl px-3 py-1.5 text-[11px] text-slate-300 backdrop-blur">
             <span class="text-yellow-400 font-bold">W/▲</span> 油門 · <span class="text-yellow-400 font-bold">S/▼</span> 煞車 · <span class="text-yellow-400 font-bold">A/D</span> 換線 · <span class="text-yellow-400 font-bold">P</span> 暫停
           </div>
         </div>
-        <div class="flex items-end gap-3 ml-auto">
-          <div class="bg-slate-900/90 border-2 border-slate-700 rounded-2xl p-3 text-center backdrop-blur shadow-xl text-white">
-            <div id="speed-display" class="hud-font text-3xl text-cyan-400">0</div>
-            <div class="text-[9px] text-slate-400 font-mono uppercase">KM/H</div>
-          </div>
-          <div class="bg-slate-900/90 border-2 border-slate-700 rounded-2xl p-1.5 backdrop-blur shadow-xl">
-            <canvas id="minimap" width="96" height="96" class="rounded-xl bg-slate-950"></canvas>
-          </div>
-        </div>
-      </div>
 
-      <!-- Mobile Touch Controls -->
-      <div class="pointer-events-auto flex justify-between items-end md:hidden pb-2 px-1">
-        <div class="grid grid-cols-3 gap-1.5 w-36 h-36">
-          <div></div>
-          <button id="btn-up" class="touch-btn text-white font-bold text-xl">▲</button>
-          <div></div>
-          <button id="btn-left" class="touch-btn text-white font-bold text-xl">◀</button>
-          <button id="btn-down" class="touch-btn text-white font-bold text-xl">▼</button>
-          <button id="btn-right" class="touch-btn text-white font-bold text-xl">▶</button>
-        </div>
-        <div class="flex flex-col gap-3">
-          <button id="btn-action" class="touch-btn w-16 h-16 rounded-full text-yellow-300 font-bold text-sm flex items-center justify-center border-yellow-400 hidden">上車</button>
-          <button id="btn-brake" class="touch-btn w-16 h-16 rounded-full text-red-400 font-bold text-xs flex items-center justify-center border-red-500">煞車</button>
+        <div class="flex items-end gap-2 sm:gap-3 ml-auto shrink-0">
+          <!-- Touch quick buttons (Action in Phase 1 / Brake in Phase 2) -->
+          <div class="touch-only-inline pointer-events-auto flex-col gap-2">
+            <button id="btn-action" class="touch-btn w-14 h-14 sm:w-16 sm:h-16 rounded-full text-yellow-300 font-bold text-xs sm:text-sm flex items-center justify-center border-yellow-400 hidden">上車</button>
+            <button id="btn-brake" class="touch-btn w-12 h-12 sm:w-14 sm:h-14 rounded-full text-red-400 font-bold text-[11px] sm:text-xs flex items-center justify-center border-red-500 hidden">煞車</button>
+          </div>
+
+          <div class="hud-speed-card bg-slate-900/90 border-2 border-slate-700 rounded-2xl p-2 sm:p-3 text-center backdrop-blur shadow-xl text-white">
+            <div id="speed-display" class="hud-speed-val hud-font text-xl sm:text-3xl text-cyan-400">0</div>
+            <div class="text-[8px] sm:text-[9px] text-slate-400 font-mono uppercase">KM/H</div>
+          </div>
+          <div class="bg-slate-900/90 border-2 border-slate-700 rounded-2xl p-1 sm:p-1.5 backdrop-blur shadow-xl">
+            <canvas id="minimap" width="96" height="96" class="hud-minimap-canvas rounded-xl bg-slate-950 block"></canvas>
+          </div>
         </div>
       </div>
     </div>
@@ -538,8 +581,8 @@
   <input type="file" id="bgm-file-input" accept="audio/*" class="hidden" onchange="handleMP3FileSelected(event)">
   <audio id="local-bgm-audio" loop preload="auto"></audio>
 
-  <!-- YouTube IFrame BGM Mini Player (Always rendered without display:none so iframe initializes and obeys autoplay) -->
-  <div id="yt-bgm-wrap" class="fixed bottom-28 left-4 w-44 h-24 rounded-xl overflow-hidden border-2 border-pink-500/60 shadow-2xl bg-black pointer-events-none" style="z-index: 5; opacity: 0.01;">
+  <!-- YouTube IFrame BGM (Visually hidden behind UI at z-index 2 & non-blocking so it never obstructs mobile HUD/touch) -->
+  <div id="yt-bgm-wrap" class="fixed top-0 left-0 w-40 h-24 pointer-events-none overflow-hidden" style="z-index: 2; opacity: 0.005;">
     <div id="yt-bgm-player"></div>
   </div>
 
@@ -706,15 +749,10 @@
     function setYtWrapVisible(visible) {
       const ytWrap = document.getElementById('yt-bgm-wrap');
       if (!ytWrap) return;
-      if (visible) {
-        ytWrap.style.zIndex = '25';
-        ytWrap.style.opacity = ytBgmActive ? '0.22' : '0.92';
-        ytWrap.style.pointerEvents = 'auto';
-      } else {
-        ytWrap.style.zIndex = '5';
-        ytWrap.style.opacity = '0.01';
-        ytWrap.style.pointerEvents = 'none';
-      }
+      // 保持在 UI 下層極微透明度且完全不阻擋觸控，避免手機/桌面出現遮擋視窗同時確保 YouTube 可正常出聲
+      ytWrap.style.zIndex = '2';
+      ytWrap.style.opacity = visible ? '0.005' : '0.002';
+      ytWrap.style.pointerEvents = 'none';
     }
 
     function openYouTubeExternalTab() {
@@ -1036,6 +1074,7 @@
 
     function muteForQuiz() {
       isQuizOpen = true;
+      resetFloatingJoystick();
       syncBGMState();
       if (!audioReady) return;
       const now = audioCtx.currentTime;
@@ -1833,10 +1872,37 @@
       }
     }
 
-    /* Controls & Listeners */
+    /* Controls & Dynamic Floating Joystick */
+    const joystickState = {
+      active: false,
+      pointerId: null,
+      originX: 0,
+      originY: 0,
+      steerAnchorX: 0,
+      vecX: 0,
+      vecY: 0
+    };
+
+    function resetFloatingJoystick() {
+      joystickState.active = false;
+      joystickState.pointerId = null;
+      joystickState.vecX = 0;
+      joystickState.vecY = 0;
+      keys.w = false;
+      keys.s = false;
+      const el = document.getElementById('floating-joystick');
+      const knob = document.getElementById('joystick-knob');
+      if (el) el.classList.add('hidden');
+      if (knob) knob.style.transform = 'translate(0px, 0px)';
+    }
+
     function setupControls() {
       if (window._controlsSetupDone) return;
       window._controlsSetupDone = true;
+
+      if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
+        document.body.classList.add('is-touch-device');
+      }
 
       window.addEventListener('keydown', (e) => {
         const k = e.key.toLowerCase();
@@ -1882,34 +1948,124 @@
         if (k === 'e' || k === ' ') keys.space = false;
       });
 
-      const bindHoldButton = (id, keyName, onPress) => {
-        const btn = document.getElementById(id);
-        if (!btn) return;
+      // Dynamic Floating Virtual Joystick on #touch-joystick-zone
+      const zone = document.getElementById('touch-joystick-zone');
+      const joyEl = document.getElementById('floating-joystick');
+      const knobEl = document.getElementById('joystick-knob');
+      const MAX_R = 44;
+
+      if (zone && joyEl && knobEl) {
+        zone.addEventListener('pointerdown', (ev) => {
+          if (ev.pointerType === 'touch') {
+            document.body.classList.add('is-touch-device');
+          }
+          if (isGamePaused || isQuizOpen || document.getElementById('hud-container').classList.contains('hidden')) return;
+          if (joystickState.active) return;
+
+          ev.preventDefault();
+          try { zone.setPointerCapture(ev.pointerId); } catch (_) {}
+
+          const pad = 64;
+          const clampedX = Math.max(pad, Math.min(window.innerWidth - pad, ev.clientX));
+          const clampedY = Math.max(pad, Math.min(window.innerHeight - pad, ev.clientY));
+
+          joystickState.active = true;
+          joystickState.pointerId = ev.pointerId;
+          joystickState.originX = clampedX;
+          joystickState.originY = clampedY;
+          joystickState.steerAnchorX = ev.clientX;
+          joystickState.vecX = 0;
+          joystickState.vecY = 0;
+
+          joyEl.style.left = clampedX + 'px';
+          joyEl.style.top = clampedY + 'px';
+          knobEl.style.transform = 'translate(0px, 0px)';
+          joyEl.classList.remove('hidden');
+
+          if (gamePhase === 2) {
+            keys.w = true;
+            keys.s = false;
+          }
+        });
+
+        zone.addEventListener('pointermove', (ev) => {
+          if (!joystickState.active || ev.pointerId !== joystickState.pointerId) return;
+          if (isGamePaused || isQuizOpen) {
+            resetFloatingJoystick();
+            return;
+          }
+
+          ev.preventDefault();
+          const rawDx = ev.clientX - joystickState.originX;
+          const rawDy = ev.clientY - joystickState.originY;
+          const dist = Math.hypot(rawDx, rawDy);
+          const scale = dist > MAX_R ? (MAX_R / dist) : 1;
+          const dx = rawDx * scale;
+          const dy = rawDy * scale;
+
+          knobEl.style.transform = `translate(${dx}px, ${dy}px)`;
+          joystickState.vecX = dx / MAX_R;
+          joystickState.vecY = dy / MAX_R;
+
+          if (gamePhase === 2) {
+            // 往前／中間即加速，明確往下拉才煞車
+            if (dy > 20) {
+              keys.w = false;
+              keys.s = true;
+            } else {
+              keys.w = true;
+              keys.s = false;
+            }
+
+            // 橫向拖動超過閾值即切換車道，並重設錨點讓連續滑動可順暢跨兩線
+            const steerDelta = ev.clientX - joystickState.steerAnchorX;
+            if (steerDelta <= -24) {
+              triggerLaneChange(-1);
+              joystickState.steerAnchorX = ev.clientX;
+            } else if (steerDelta >= 24) {
+              triggerLaneChange(1);
+              joystickState.steerAnchorX = ev.clientX;
+            }
+          }
+        });
+
+        const endJoy = (ev) => {
+          if (!joystickState.active || ev.pointerId !== joystickState.pointerId) return;
+          resetFloatingJoystick();
+        };
+        zone.addEventListener('pointerup', endJoy);
+        zone.addEventListener('pointercancel', endJoy);
+      }
+
+      // Brake & Action buttons
+      const brakeBtn = document.getElementById('btn-brake');
+      if (brakeBtn) {
         const down = (ev) => {
           ev.preventDefault();
-          keys[keyName] = true;
-          btn.classList.add('pressed');
-          if (onPress) onPress();
+          ev.stopPropagation();
+          keys.s = true;
+          brakeBtn.classList.add('pressed');
         };
         const up = (ev) => {
           ev.preventDefault();
-          keys[keyName] = false;
-          btn.classList.remove('pressed');
+          keys.s = false;
+          brakeBtn.classList.remove('pressed');
         };
-        btn.addEventListener('touchstart', down, { passive: false });
-        btn.addEventListener('touchend', up, { passive: false });
-        btn.addEventListener('touchcancel', up, { passive: false });
-        btn.addEventListener('mousedown', down);
-        btn.addEventListener('mouseup', up);
-        btn.addEventListener('mouseleave', up);
-      };
+        brakeBtn.addEventListener('pointerdown', down);
+        brakeBtn.addEventListener('pointerup', up);
+        brakeBtn.addEventListener('pointercancel', up);
+        brakeBtn.addEventListener('pointerleave', up);
+      }
 
-      bindHoldButton('btn-up', 'w');
-      bindHoldButton('btn-down', 's');
-      bindHoldButton('btn-left', 'a', () => triggerLaneChange(-1));
-      bindHoldButton('btn-right', 'd', () => triggerLaneChange(1));
-      bindHoldButton('btn-brake', 's');
-      document.getElementById('btn-action').addEventListener('click', handleActionTrigger);
+      const actionBtn = document.getElementById('btn-action');
+      if (actionBtn) {
+        actionBtn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          handleActionTrigger();
+        });
+      }
+
+      window.addEventListener('orientationchange', () => setTimeout(onWindowResize, 120));
     }
 
     function triggerLaneChange(dir) {
@@ -1932,10 +2088,22 @@
       }
     }
 
+    function getResponsiveCameraConfig() {
+      const aspect = (window.innerWidth || 1) / Math.max(1, window.innerHeight || 1);
+      if (aspect < 0.72) {
+        return { baseFOV: 75, nitroFOV: 85, camZ: 13.6, nitroCamZ: 15.6, p1Z: 14.5 };
+      } else if (aspect < 1.05) {
+        return { baseFOV: 68, nitroFOV: 78, camZ: 12.2, nitroCamZ: 14.2, p1Z: 13.0 };
+      }
+      return { baseFOV: 60, nitroFOV: 73, camZ: 11.2, nitroCamZ: 13.5, p1Z: 12.0 };
+    }
+
     function onWindowResize() {
-      camera.aspect = window.innerWidth / window.innerHeight;
+      if (!camera || !renderer) return;
+      camera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     }
 
     /* =========================================================================
@@ -1976,14 +2144,20 @@
     }
 
     function updatePhase1PlayerLogic() {
-      const speed = 0.15;
+      const speed = 0.16;
       let dx = 0, dz = 0;
       if (keys.w) dz -= speed;
       if (keys.s) dz += speed;
       if (keys.a) dx -= speed;
       if (keys.d) dx += speed;
 
-      const moving = dx !== 0 || dz !== 0;
+      // Dynamic Virtual Joystick 360-degree analog support
+      if (joystickState.active && Math.hypot(joystickState.vecX, joystickState.vecY) > 0.16) {
+        dx += joystickState.vecX * speed;
+        dz += joystickState.vecY * speed;
+      }
+
+      const moving = Math.hypot(dx, dz) > 0.001;
 
       playerPos.x = Math.max(-10.5, Math.min(11.0, playerPos.x + dx));
       playerPos.z = Math.max(-42, Math.min(-10, playerPos.z + dz));
@@ -2009,7 +2183,10 @@
         playerRightArm.rotation.x *= 0.8;
       }
 
-      camera.position.set(playerPos.x * 0.6, 5.8, playerPos.z + 12);
+      const camCfg = getResponsiveCameraConfig();
+      camera.fov += (camCfg.baseFOV - camera.fov) * 0.1;
+      camera.updateProjectionMatrix();
+      camera.position.set(playerPos.x * 0.6, 5.8, playerPos.z + camCfg.p1Z);
       camera.lookAt(playerPos.x * 0.5, 1.2, playerPos.z - 2);
 
       const dist = Math.hypot(playerPos.x - taxiPhysics.x, playerPos.z - taxiPhysics.z);
@@ -2118,10 +2295,11 @@
       const kmh = Math.floor(Math.abs(taxiPhysics.speed) * 185);
       document.getElementById('speed-display').textContent = kmh;
 
-      // Camera Follow Taxi
-      const targetCamZ = taxiPhysics.z + (nitroActive ? 13.5 : 11.2);
+      // Camera Follow Taxi (Adaptive across all aspect ratios)
+      const camCfg = getResponsiveCameraConfig();
+      const targetCamZ = taxiPhysics.z + (nitroActive ? camCfg.nitroCamZ : camCfg.camZ);
       const targetCamY = nitroActive ? 5.2 : 4.7;
-      const targetFOV = nitroActive ? 74 : 60;
+      const targetFOV = nitroActive ? camCfg.nitroFOV : camCfg.baseFOV;
 
       camera.fov += (targetFOV - camera.fov) * 0.1;
       camera.updateProjectionMatrix();
@@ -2388,7 +2566,10 @@
 
     function resetWorldState() {
       muteEngineNow();
+      resetFloatingJoystick();
       Object.keys(keys).forEach(k => keys[k] = false);
+      const brakeBtn = document.getElementById('btn-brake');
+      if (brakeBtn) brakeBtn.classList.add('hidden');
 
       taxiPhysics = { x: 0.0, z: -25, speed: 0, bodyRoll: 0, bounce: 0 };
       playerPos = { x: 9.2, y: 0.4, z: -25, rotY: -Math.PI / 2 };
@@ -2463,9 +2644,12 @@
 
     function transitionToPhase2() {
       gamePhase = 2;
+      resetFloatingJoystick();
       playerGroup.visible = false;
       document.getElementById('action-hint').classList.add('hidden');
       document.getElementById('btn-action').classList.add('hidden');
+      const brakeBtn = document.getElementById('btn-brake');
+      if (brakeBtn) brakeBtn.classList.remove('hidden');
       document.getElementById('phase-badge').textContent = '階段二：積木軌道跳表競速 (A/D 換線)';
       document.getElementById('phase-badge').className = 'mt-1 text-[11px] px-2.5 py-1 bg-amber-500 rounded-lg text-black inline-block font-bold shadow-md animate-pulse';
 
@@ -2482,6 +2666,7 @@
       const modal = document.getElementById('pause-modal');
       if (isGamePaused) {
         modal.classList.remove('hidden');
+        resetFloatingJoystick();
         muteEngineNow();
         syncBGMState();
       } else {
