@@ -1,0 +1,3181 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>香港生物的士 3D - Crazy Taxi Arcade Edition</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+HK:wght@700;900&family=Rubik:wght@800;900&family=Titan+One&display=swap');
+
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Noto Sans HK', 'PingFang HK', 'Microsoft JhengHei', sans-serif;
+      background: #0f0728;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #webgl-container {
+      width: 100%;
+      height: 100%;
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 1;
+    }
+
+    /* GTA VI Vice City Poster Theme */
+    .gta-auth-bg {
+      background:
+        radial-gradient(circle at 20% 20%, rgba(236, 72, 153, 0.35), transparent 50%),
+        radial-gradient(circle at 80% 75%, rgba(245, 158, 11, 0.3), transparent 50%),
+        linear-gradient(160deg, #1e1b4b 0%, #3b0764 45%, #0f172a 100%);
+    }
+
+    .gta-logo-card {
+      background: linear-gradient(145deg, #4338ca 0%, #9333ea 38%, #ec4899 72%, #fb923c 100%);
+      border: 4px solid #000000;
+      box-shadow: 0 10px 0 #000000, 0 18px 32px rgba(236, 72, 153, 0.35);
+      border-radius: 18px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .gta-logo-en {
+      font-family: 'Titan One', 'Rubik', sans-serif;
+      color: #ffffff;
+      -webkit-text-stroke: 2.5px #000000;
+      text-shadow:
+        0 4px 0 #000000,
+        3px 3px 0 #000000,
+        -2px -2px 0 #000000,
+        0 0 22px rgba(236, 72, 153, 0.7);
+      letter-spacing: -0.5px;
+      line-height: 0.95;
+    }
+
+    .arcade-title {
+      font-family: 'Noto Sans HK', 'Rubik', 'PingFang HK', sans-serif;
+      font-weight: 900;
+      color: #ffffff;
+      -webkit-text-stroke: 1.5px #000000;
+      text-shadow:
+        0 4px 0 #000000,
+        2px 2px 0 #000000,
+        -1px -1px 0 #000000,
+        0 0 18px rgba(236, 72, 153, 0.45);
+      letter-spacing: 0.5px;
+    }
+
+    .gta-vice-text {
+      background: linear-gradient(90deg, #fde047 0%, #fb7185 50%, #c084fc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 2px 0 #000000);
+    }
+
+    .checker-pattern {
+      background: linear-gradient(90deg, #6366f1 0%, #ec4899 50%, #f59e0b 100%);
+    }
+
+    .crazy-panel {
+      background: rgba(11, 15, 30, 0.94);
+      border: 4px solid #000000;
+      border-radius: 24px;
+      box-shadow:
+        0 0 0 3px rgba(236, 72, 153, 0.8),
+        0 22px 45px rgba(0, 0, 0, 0.85);
+      color: #ffffff;
+    }
+
+    .crazy-panel-inner {
+      width: 100%;
+    }
+
+    .crazy-input {
+      background: rgba(15, 23, 42, 0.95);
+      border: 2.5px solid #a855f7;
+      color: #fde047;
+      font-weight: 700;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.75);
+      transition: all 0.15s ease;
+    }
+    .crazy-input:focus {
+      border-color: #f472b6;
+      outline: none;
+      box-shadow: 0 0 14px rgba(236, 72, 153, 0.55);
+    }
+
+    .crazy-btn {
+      font-family: 'Noto Sans HK', 'Rubik', sans-serif;
+      font-weight: 900;
+      background: linear-gradient(135deg, #ec4899 0%, #f97316 55%, #facc15 100%);
+      color: #ffffff;
+      text-shadow: 0 2px 0 #000000, 1px 1px 0 #000000;
+      border: 3px solid #000000;
+      box-shadow: 0 6px 0 #000000, 0 12px 24px rgba(236, 72, 153, 0.4);
+      transition: all 0.1s ease;
+      cursor: pointer;
+    }
+    .crazy-btn:hover {
+      filter: brightness(1.08);
+      transform: translateY(-2px);
+    }
+    .crazy-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #000000;
+    }
+
+    .hud-font { font-family: 'Rubik', 'Noto Sans HK', monospace; font-weight: 900; text-shadow: 2px 2px 0px #000; }
+    .digital-meter {
+      font-family: 'Courier New', monospace;
+      background: #000000;
+      color: #facc15;
+      text-shadow: 0 0 10px #facc15;
+      border: 3px solid #ef4444;
+    }
+
+    .touch-btn {
+      touch-action: manipulation;
+      background: rgba(15, 23, 42, 0.55);
+      border: 2px solid #ffffff;
+      backdrop-filter: blur(8px);
+      border-radius: 16px;
+      box-shadow: 0 4px 0 rgba(0,0,0,0.35);
+      user-select: none;
+    }
+    .touch-btn:active, .touch-btn.pressed {
+      background: rgba(250, 204, 21, 0.85);
+      color: #000;
+      transform: translateY(2px);
+    }
+
+    @keyframes meterCountUp { 0% { transform: scale(1); } 50% { transform: scale(1.15); } 100% { transform: scale(1); } }
+    .meter-anim { animation: meterCountUp 0.4s ease-in-out; }
+
+    @keyframes meterPenalty { 0% { transform: scale(1); color: #ef4444; } 50% { transform: scale(1.2); color: #ef4444; } 100% { transform: scale(1); color: #facc15; } }
+    .meter-penalty-anim { animation: meterPenalty 0.5s ease-in-out; }
+
+    @keyframes floatScore {
+      0% { transform: translateY(10px) scale(0.8); opacity: 0; }
+      20% { transform: translateY(0px) scale(1.15); opacity: 1; }
+      80% { transform: translateY(-24px) scale(1); opacity: 1; }
+      100% { transform: translateY(-42px) scale(0.95); opacity: 0; }
+    }
+    .float-score-anim { animation: floatScore 1.3s ease-out forwards; }
+
+    @keyframes confettiFall {
+      0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(420px) rotate(720deg); opacity: 0; }
+    }
+    .confetti-piece { position: absolute; width: 10px; height: 10px; border-radius: 2px; animation: confettiFall 2.6s ease-in forwards; }
+
+    @keyframes slideUp { 0% { transform: translateY(40px); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
+    .slide-up { animation: slideUp 0.5s ease-out forwards; }
+    .slide-up-delay-1 { animation: slideUp 0.5s ease-out 0.15s forwards; opacity: 0; }
+    .slide-up-delay-2 { animation: slideUp 0.5s ease-out 0.3s forwards; opacity: 0; }
+    .slide-up-delay-3 { animation: slideUp 0.5s ease-out 0.45s forwards; opacity: 0; }
+    .slide-up-delay-4 { animation: slideUp 0.5s ease-out 0.6s forwards; opacity: 0; }
+
+    @keyframes starPop { 0% { transform: scale(0) rotate(-30deg); opacity: 0; } 60% { transform: scale(1.3) rotate(10deg); opacity: 1; } 100% { transform: scale(1) rotate(0deg); opacity: 1; } }
+    .star-pop { animation: starPop 0.6s ease-out forwards; }
+    .star-pop-delay-1 { animation: starPop 0.6s ease-out 0.25s forwards; opacity: 0; }
+    .star-pop-delay-2 { animation: starPop 0.6s ease-out 0.5s forwards; opacity: 0; }
+
+    @keyframes nitroFlash { 0%,100% { opacity: 0.05; } 50% { opacity: 0.25; } }
+    #nitro-screen-flash { animation: nitroFlash 0.25s ease-in-out infinite; pointer-events: none; }
+  </style>
+</head>
+<body class="select-none text-slate-900">
+
+  <div id="webgl-container"></div>
+
+  <div id="ui-layer" class="relative z-10 w-full h-full pointer-events-none">
+
+    <div id="nitro-screen-flash" class="hidden absolute inset-0 bg-cyan-400/25 z-50 pointer-events-none"></div>
+
+    <!-- 1. AUTH & LEADERBOARD MODAL (GTA VI VICE CITY POSTER STYLE) -->
+    <div id="auth-modal" class="pointer-events-auto absolute inset-0 gta-auth-bg backdrop-blur-md flex justify-center items-center p-4 overflow-y-auto">
+      <div class="crazy-panel max-w-4xl w-full p-6 md:p-8 flex flex-col md:flex-row gap-8 relative overflow-hidden my-auto">
+
+        <div class="absolute top-0 left-0 right-0 h-2.5 checker-pattern"></div>
+
+        <div class="crazy-panel-inner flex-1 border-b md:border-b-0 md:border-r border-slate-700/80 pr-0 md:pr-8 pb-6 md:pb-0 pt-2">
+          <!-- GTA VI Inspired Stacked Logo Banner -->
+          <div class="gta-logo-card p-4 mb-4">
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <span class="bg-black/80 text-pink-300 px-2.5 py-0.5 font-black rounded text-[10px] tracking-widest uppercase border border-pink-400/60">HKDSE BIO EDITION</span>
+              <span class="text-[10px] text-yellow-200 font-bold tracking-wider uppercase">🎵 BGM: 敢愛敢做</span>
+            </div>
+            <div class="gta-logo-en text-3xl md:text-4xl lowercase mb-1">
+              crazy bio taxi
+            </div>
+            <h1 class="text-2xl md:text-3xl font-black tracking-tight arcade-title">
+              香港生物科 3D <span class="gta-vice-text">樂高的士</span>
+            </h1>
+          </div>
+
+          <p class="text-slate-300 text-xs mb-4 leading-relaxed">登上港式紅色的士，伴隨《敢愛敢做》熱血節奏沿維港霓虹街道飛馳！撿鈔票答生物題即狂跳表兼噴射 Nitro！</p>
+
+          <form id="auth-form" onsubmit="handleLogin(event)" class="space-y-3">
+            <div>
+              <label class="block text-xs font-bold text-pink-300 uppercase mb-1 tracking-wider">學校電郵 (School Email)</label>
+              <input type="email" id="input-email" required placeholder="student@school.edu.hk" class="crazy-input w-full rounded-xl px-4 py-2.5 text-sm">
+              <span id="email-error" class="text-xs text-red-400 font-semibold hidden mt-1 block">電郵格式需包含 @ 與 .edu.hk</span>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-pink-300 uppercase mb-1 tracking-wider">車手名字 (Driver Name)</label>
+              <input type="text" id="input-name" required maxlength="20" placeholder="陳大文" class="crazy-input w-full rounded-xl px-4 py-2.5 text-sm">
+            </div>
+            <button type="submit" class="crazy-btn w-full text-xl md:text-2xl py-3 rounded-xl transition tracking-wide uppercase mt-1">
+              START GAME 踩油門出發 🚖💨
+            </button>
+          </form>
+
+          <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <button type="button" onclick="fillDemoAccount()" class="text-cyan-300 hover:text-yellow-300 underline font-semibold transition cursor-pointer">⚡ 一鍵填入測試帳號</button>
+              <button type="button" id="home-mistakes-btn" onclick="openMistakesModal('all')" class="bg-rose-900/70 hover:bg-rose-700 text-rose-200 border border-rose-500/60 px-2.5 py-1 rounded-lg font-bold transition cursor-pointer">📓 錯題簿 (0)</button>
+              <button type="button" id="home-mp3-btn" onclick="triggerMP3Upload()" class="bg-purple-900/70 hover:bg-purple-700 text-purple-200 border border-purple-400/60 px-2.5 py-1 rounded-lg font-bold transition cursor-pointer">🎵 匯入本機MP3</button>
+            </div>
+            <span class="text-slate-400">操作：WASD / 方向鍵 / E 上車</span>
+          </div>
+        </div>
+
+        <div class="crazy-panel-inner flex-1 flex flex-col pt-2">
+          <div class="flex justify-between items-center mb-3">
+            <h2 class="text-xl font-bold text-yellow-400 italic flex items-center gap-2">🏆 車資排行榜 TOP 10</h2>
+            <span id="leaderboard-mode-badge" class="text-xs bg-slate-700 text-cyan-300 px-2 py-0.5 rounded font-mono font-bold">LOCAL</span>
+          </div>
+          <div class="flex-1 bg-slate-900/90 rounded-2xl p-4 border-2 border-yellow-400/40 overflow-y-auto max-h-64 md:max-h-80 shadow-inner">
+            <table class="w-full text-left text-xs">
+              <thead class="text-cyan-400 border-b border-slate-700">
+                <tr><th class="pb-2">排名</th><th class="pb-2">學生姓名</th><th class="pb-2">單元</th><th class="pb-2 text-right">車資總額</th></tr>
+              </thead>
+              <tbody id="leaderboard-body" class="divide-y divide-slate-800 text-slate-200">
+                <tr><td colspan="4" class="py-6 text-center text-slate-500">載入排行榜數據中...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. CHAPTER SELECTION MODAL -->
+    <div id="chapter-modal" class="pointer-events-auto hidden absolute inset-0 bg-sky-950/80 backdrop-blur-md flex justify-center items-center p-4 overflow-y-auto">
+      <div class="crazy-panel max-w-lg w-full p-7 text-center shadow-2xl relative overflow-hidden my-auto">
+        <div class="absolute top-0 left-0 right-0 h-2.5 checker-pattern"></div>
+        <div class="crazy-panel-inner pt-2">
+          <h2 class="text-3xl font-black arcade-title mb-1">選擇生物科單元</h2>
+          <p class="text-slate-300 text-xs mb-2">選擇 HKDSE 考核主題以展開 60 秒積木軌道競速</p>
+          <p id="chapter-sync-status" class="text-[11px] text-cyan-300 font-mono mb-4">📚 使用內建離線題庫（即時可玩）</p>
+          <div id="chapter-list" class="space-y-2.5 max-h-80 overflow-y-auto pr-1"></div>
+          <div class="mt-4 flex flex-col gap-2 items-center">
+            <button id="chapter-mistakes-btn" onclick="openMistakesModal('all')" class="w-full bg-rose-950/90 hover:bg-rose-800 text-rose-200 border-2 border-rose-500/70 font-bold py-2.5 px-4 rounded-xl text-xs transition cursor-pointer hidden">📓 查看我的錯題簿 / 錯題特訓 (0 題)</button>
+            <button onclick="backToAuthFromChapter()" class="text-xs text-slate-400 hover:text-yellow-300 underline cursor-pointer">← 返回更改車手資料</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. ARCADE HUD OVERLAY -->
+    <div id="hud-container" class="hidden absolute inset-0 pointer-events-none p-4 md:p-6 flex flex-col justify-between">
+      <div class="flex justify-between items-start gap-2">
+        <!-- Left HUD: Meter + Combo + Nitro -->
+        <div class="flex flex-col gap-2">
+          <div class="bg-red-600 border-4 border-yellow-400 rounded-2xl p-2.5 md:p-3 shadow-2xl backdrop-blur text-white">
+            <div class="flex justify-between items-center gap-3 mb-1">
+              <span class="text-[10px] text-yellow-300 font-black tracking-widest uppercase">TAXI METER 跳表器</span>
+              <span id="turbo-badge" class="hidden text-[9px] bg-cyan-400 text-black px-1.5 py-0.5 rounded font-black animate-pulse">⚡ LEGO NITRO ⚡</span>
+            </div>
+            <div id="meter-display" class="digital-meter text-xl md:text-2xl font-bold px-3 py-1 rounded-lg">HK$ 29.00</div>
+          </div>
+          <div class="bg-slate-900/90 border-2 border-slate-700 rounded-xl p-2 px-3 backdrop-blur flex items-center justify-between text-xs text-white">
+            <span class="text-slate-400">Combo 連答</span>
+            <span id="combo-display" class="font-bold text-green-400">0 題</span>
+          </div>
+          <div id="nitro-gauge-wrap" class="hidden bg-slate-900/90 border-2 border-cyan-500 rounded-xl p-2 px-3 backdrop-blur">
+            <div class="flex items-center justify-between text-xs text-white mb-1">
+              <span class="text-cyan-400 font-bold">⚡ NITRO</span>
+              <span id="nitro-time-left" class="font-mono text-cyan-300">5.0s</span>
+            </div>
+            <div class="w-full bg-slate-700 rounded-full h-2 overflow-hidden">
+              <div id="nitro-gauge-bar" class="h-full bg-gradient-to-r from-cyan-400 via-blue-500 to-indigo-500 rounded-full transition-all duration-100" style="width:100%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right HUD: Timer + Controls -->
+        <div class="flex flex-col items-end gap-2">
+          <div class="bg-slate-900/90 border-2 border-slate-700 rounded-2xl p-3 md:p-4 text-right backdrop-blur shadow-xl text-white">
+            <div class="flex items-center justify-end gap-2 mb-1">
+              <div class="text-[10px] text-slate-400 font-mono uppercase">Remaining Time</div>
+              <div class="pointer-events-auto flex gap-1.5">
+                <button id="btn-mute" onclick="toggleMute()" title="切換音效" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded-lg px-2 py-0.5 text-xs cursor-pointer">🔊</button>
+                <button id="btn-pause" onclick="togglePause()" title="暫停 (P)" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded-lg px-2 py-0.5 text-xs cursor-pointer">⏸</button>
+              </div>
+            </div>
+            <div id="timer-display" class="text-2xl md:text-3xl font-mono font-black text-amber-400">01:00</div>
+            <div id="phase-badge" class="mt-1 text-[11px] px-2.5 py-1 bg-blue-600/90 rounded-lg text-white inline-block font-semibold shadow-md">階段一：控制 LEGO 小人走到的士旁</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center Floating Notifications -->
+      <div class="flex flex-col items-center gap-2">
+        <div id="floating-score-layer" class="h-10 flex items-center justify-center"></div>
+
+        <div id="cash-pickup-notify" class="hidden">
+          <div class="bg-green-500 text-white border-4 border-green-300 px-6 py-2.5 rounded-full font-bold text-sm shadow-xl animate-bounce flex items-center gap-2">
+            💵 撿到立體鈔票！車輛已停車，請回答問題！
+          </div>
+        </div>
+
+        <div id="boost-notify" class="hidden">
+          <div class="bg-cyan-500 text-slate-950 border-4 border-white px-6 py-2 rounded-full font-black text-sm shadow-xl animate-pulse flex items-center gap-2">
+            ⚡ 踏中維港加速帶！+HK$ 5.00 衝刺中！
+          </div>
+        </div>
+
+        <div id="penalty-notify" class="hidden">
+          <div class="bg-red-600 text-yellow-300 border-4 border-red-400 px-6 py-2.5 rounded-full font-bold text-sm shadow-xl animate-bounce flex items-center gap-2">
+            ⚠️ 答錯！扣減 HK$ 15.00 車資並失控旋轉！
+          </div>
+        </div>
+
+        <div id="crash-notify" class="hidden">
+          <div class="bg-orange-600 text-white border-4 border-yellow-300 px-6 py-2 rounded-full font-bold text-sm shadow-xl animate-bounce flex items-center gap-2">
+            💥 撞車失控！Combo 重置！
+          </div>
+        </div>
+
+        <button id="action-hint" onclick="handleActionTrigger()" class="pointer-events-auto bg-yellow-400 text-red-900 border-4 border-red-600 px-7 py-3 rounded-full font-bold text-sm shadow-xl animate-bounce hidden cursor-pointer">
+          🚕 [ 按 E / Space 鍵 或 點擊這裡 ] 登上 LEGO 的士
+        </button>
+
+        <div id="controls-tip" class="bg-slate-900/75 text-slate-200 border border-slate-600 px-4 py-1.5 rounded-full text-xs font-medium hidden">
+          操作提示：按 <span class="text-yellow-300 font-bold">W / ▲</span> 踩油門前進 · <span class="text-yellow-300 font-bold">A / D</span> 切換三條車道撿取 💵 鈔票
+        </div>
+      </div>
+
+      <!-- Bottom HUD: Speedometer & Minimap -->
+      <div class="flex justify-between items-end gap-2">
+        <div class="flex flex-col gap-1.5 items-start">
+          <div id="bgm-status-pill" class="pointer-events-auto bg-slate-900/90 border border-pink-500/60 rounded-xl px-3 py-1.5 text-[11px] text-pink-200 backdrop-blur inline-flex flex-wrap items-center gap-2 w-fit shadow-lg">
+            <span>🎵</span>
+            <span id="bgm-status-text">林子祥 - 敢愛敢做 (準備中)</span>
+            <button type="button" onclick="openYouTubeExternalTab()" class="bg-pink-700/80 hover:bg-pink-600 text-white px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer">開原曲分頁</button>
+            <button type="button" onclick="triggerMP3Upload()" class="bg-purple-700/80 hover:bg-purple-600 text-white px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer">換MP3</button>
+          </div>
+          <div class="hidden md:block bg-slate-900/80 border border-slate-700 rounded-xl px-3 py-1.5 text-[11px] text-slate-300 backdrop-blur">
+            <span class="text-yellow-400 font-bold">W/▲</span> 油門 · <span class="text-yellow-400 font-bold">S/▼</span> 煞車 · <span class="text-yellow-400 font-bold">A/D</span> 換線 · <span class="text-yellow-400 font-bold">P</span> 暫停
+          </div>
+        </div>
+        <div class="flex items-end gap-3 ml-auto">
+          <div class="bg-slate-900/90 border-2 border-slate-700 rounded-2xl p-3 text-center backdrop-blur shadow-xl text-white">
+            <div id="speed-display" class="hud-font text-3xl text-cyan-400">0</div>
+            <div class="text-[9px] text-slate-400 font-mono uppercase">KM/H</div>
+          </div>
+          <div class="bg-slate-900/90 border-2 border-slate-700 rounded-2xl p-1.5 backdrop-blur shadow-xl">
+            <canvas id="minimap" width="96" height="96" class="rounded-xl bg-slate-950"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mobile Touch Controls -->
+      <div class="pointer-events-auto flex justify-between items-end md:hidden pb-2 px-1">
+        <div class="grid grid-cols-3 gap-1.5 w-36 h-36">
+          <div></div>
+          <button id="btn-up" class="touch-btn text-white font-bold text-xl">▲</button>
+          <div></div>
+          <button id="btn-left" class="touch-btn text-white font-bold text-xl">◀</button>
+          <button id="btn-down" class="touch-btn text-white font-bold text-xl">▼</button>
+          <button id="btn-right" class="touch-btn text-white font-bold text-xl">▶</button>
+        </div>
+        <div class="flex flex-col gap-3">
+          <button id="btn-action" class="touch-btn w-16 h-16 rounded-full text-yellow-300 font-bold text-sm flex items-center justify-center border-yellow-400 hidden">上車</button>
+          <button id="btn-brake" class="touch-btn w-16 h-16 rounded-full text-red-400 font-bold text-xs flex items-center justify-center border-red-500">煞車</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3.5 PAUSE MODAL -->
+    <div id="pause-modal" class="pointer-events-auto hidden absolute inset-0 bg-slate-950/80 backdrop-blur-md flex justify-center items-center p-4 z-40">
+      <div class="crazy-panel max-w-sm w-full p-7 text-center">
+        <div class="crazy-panel-inner">
+          <div class="text-4xl mb-2">⏸️</div>
+          <h2 class="text-3xl font-black arcade-title mb-2">遊戲暫停</h2>
+          <p class="text-xs text-slate-300 mb-6">休息一下，準備好隨時再衝刺！</p>
+          <div class="space-y-3">
+            <button onclick="togglePause()" class="crazy-btn w-full py-3 rounded-xl text-xl uppercase">繼續飆車 ▶</button>
+            <button onclick="restartFromPause()" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-3 rounded-xl border-2 border-slate-600 text-sm cursor-pointer">🔄 重新開始本單元</button>
+            <button onclick="quitToMenuFromPause()" class="w-full bg-slate-900 hover:bg-slate-800 text-slate-400 font-bold py-2.5 rounded-xl border border-slate-700 text-xs cursor-pointer">🏠 返回主選單</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. QUIZ MODAL -->
+    <div id="quiz-modal" class="pointer-events-auto hidden absolute inset-0 bg-sky-950/80 backdrop-blur-xl flex justify-center items-center p-4 z-30">
+      <div class="crazy-panel border-4 border-green-400 rounded-3xl max-w-lg w-full p-7 shadow-2xl">
+        <div class="crazy-panel-inner">
+          <div class="flex justify-between items-center mb-3 gap-2">
+            <span id="quiz-chapter-title" class="text-xs bg-green-100 text-green-800 border border-green-300 px-3 py-1 rounded-full font-bold flex items-center gap-1">💵 鈔票問答跳表</span>
+            <span id="quiz-reward-badge" class="text-xs text-yellow-300 font-mono font-bold">獎勵：+HK$ 25 + NITRO</span>
+          </div>
+          <h3 id="quiz-question" class="text-lg font-bold text-slate-100 mb-5 leading-relaxed">載入中...</h3>
+          <div id="quiz-options" class="space-y-2.5"></div>
+          <div id="quiz-feedback" class="hidden mt-4 p-3.5 rounded-2xl border-2 text-sm"></div>
+          <div class="mt-3 text-[11px] text-slate-400 text-right font-mono">快捷鍵：按 A / B / C / D 或 1 / 2 / 3 / 4 作答</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. END GAME RESULTS MODAL -->
+    <div id="endgame-modal" class="pointer-events-auto hidden absolute inset-0 bg-sky-950/90 backdrop-blur-xl flex justify-center items-center p-4 overflow-y-auto z-40">
+      <div class="crazy-panel border-4 border-yellow-400 rounded-3xl max-w-lg w-full p-7 shadow-2xl relative overflow-hidden my-auto">
+        <div id="confetti-container" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+        <div class="crazy-panel-inner relative z-10">
+          <div class="text-center mb-5 slide-up">
+            <div class="text-5xl mb-2">🏁</div>
+            <h2 class="text-3xl font-black arcade-title mb-1">任務完成！</h2>
+            <p class="text-sm text-slate-400 font-mono">LEGO TAXI MISSION COMPLETE</p>
+          </div>
+          <div id="star-rating" class="flex justify-center gap-2 mb-5"></div>
+          <div class="bg-gradient-to-br from-slate-900 to-slate-950 border-2 border-amber-400/50 rounded-2xl p-5 mb-4 slide-up-delay-1">
+            <div class="text-center mb-4">
+              <div class="text-xs text-amber-400 font-bold uppercase tracking-widest mb-1">跳表車資總額</div>
+              <div id="end-score" class="text-4xl font-black text-amber-400" style="font-family: 'Courier New', monospace; text-shadow: 0 0 10px #facc15;">HK$ 0.00</div>
+            </div>
+            <div class="grid grid-cols-3 gap-3 text-center">
+              <div class="bg-slate-800/80 rounded-xl p-3 border border-slate-700">
+                <div class="text-2xl font-black text-green-400" id="end-correct">0</div>
+                <div class="text-[10px] text-slate-400 font-bold uppercase">答對題數</div>
+              </div>
+              <div class="bg-slate-800/80 rounded-xl p-3 border border-slate-700">
+                <div class="text-2xl font-black text-blue-400" id="end-total">0</div>
+                <div class="text-[10px] text-slate-400 font-bold uppercase">總答題數</div>
+              </div>
+              <div class="bg-slate-800/80 rounded-xl p-3 border border-slate-700">
+                <div class="text-2xl font-black text-purple-400" id="end-accuracy">0%</div>
+                <div class="text-[10px] text-slate-400 font-bold uppercase">答對率</div>
+              </div>
+            </div>
+          </div>
+          <div class="bg-slate-900/80 rounded-2xl p-4 mb-4 space-y-2 text-sm slide-up-delay-2 border border-slate-800">
+            <div class="flex justify-between items-center">
+              <span class="text-slate-400">👤 學生姓名</span>
+              <span id="end-name" class="font-bold text-slate-100">—</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-slate-400">📘 考核單元</span>
+              <span id="end-chapter" class="font-bold text-slate-100">—</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-slate-400">⏱️ 用時</span>
+              <span id="end-time" class="font-bold text-slate-100">—</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-slate-400">🔥 最高連答</span>
+              <span id="end-combo" class="font-bold text-amber-400">—</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-slate-400">💵 撿到鈔票</span>
+              <span id="end-cash-picked" class="font-bold text-green-400">—</span>
+            </div>
+          </div>
+          <div id="end-badge" class="text-center mb-4 slide-up-delay-3"></div>
+          <button id="endgame-mistakes-btn" onclick="openMistakesModal('session')" class="w-full mb-3 bg-rose-900/90 hover:bg-rose-700 text-rose-100 font-bold py-3 px-4 rounded-xl border-2 border-rose-400/80 shadow-lg transition text-sm cursor-pointer slide-up-delay-3">📓 檢視錯題簿（本局 0 題）</button>
+          <div class="flex gap-3 slide-up-delay-4">
+            <button onclick="restartGame()" class="crazy-btn flex-1 py-3.5 rounded-xl text-lg uppercase">🔄 再玩一次</button>
+            <button onclick="backToMenu()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-3.5 rounded-xl shadow-lg transition transform active:scale-95 border-2 border-slate-600 text-sm cursor-pointer">🏠 返回主選單</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6. MISTAKE NOTEBOOK MODAL (錯題簿) -->
+    <div id="mistakes-modal" class="pointer-events-auto hidden absolute inset-0 bg-slate-950/90 backdrop-blur-xl flex justify-center items-center p-4 z-50">
+      <div class="crazy-panel border-4 border-rose-400 rounded-3xl max-w-2xl w-full p-6 md:p-7 shadow-2xl flex flex-col max-h-[90vh]">
+        <div class="crazy-panel-inner flex flex-col h-full min-h-0">
+          <div class="flex justify-between items-center mb-3 gap-3">
+            <div>
+              <h2 class="text-2xl md:text-3xl font-black arcade-title">📓 生物科錯題簿</h2>
+              <p class="text-xs text-slate-300 mt-0.5">重溫答錯的題目與解析，點擊「✓ 已掌握」即可移出錯題簿</p>
+            </div>
+            <button onclick="closeMistakesModal()" class="w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold cursor-pointer shrink-0">✕</button>
+          </div>
+
+          <div class="flex gap-2 mb-3">
+            <button id="tab-session-mistakes" onclick="switchMistakeTab('session')" class="flex-1 py-2 px-3 rounded-xl text-xs font-bold border-2 transition cursor-pointer">本局錯題 (0)</button>
+            <button id="tab-all-mistakes" onclick="switchMistakeTab('all')" class="flex-1 py-2 px-3 rounded-xl text-xs font-bold border-2 transition cursor-pointer">累計錯題簿 (0)</button>
+          </div>
+
+          <div id="mistakes-list" class="flex-1 overflow-y-auto space-y-3 pr-1 min-h-[220px] max-h-[52vh]"></div>
+
+          <div class="mt-4 pt-3 border-t border-slate-700 flex flex-wrap gap-2.5 justify-between items-center">
+            <div class="flex gap-2">
+              <button id="btn-clear-mistakes" onclick="clearAllMistakes()" class="bg-slate-800 hover:bg-red-900/80 text-slate-300 hover:text-red-200 border border-slate-600 px-3.5 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer">🗑️ 清空累計</button>
+              <button onclick="closeMistakesModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer">關閉</button>
+            </div>
+            <button id="btn-practice-mistakes" onclick="startMistakePractice()" class="crazy-btn px-5 py-2.5 rounded-xl text-base uppercase">🔥 只溫錯題出車</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Hidden Local MP3 File Picker & Audio Element -->
+  <input type="file" id="bgm-file-input" accept="audio/*" class="hidden" onchange="handleMP3FileSelected(event)">
+  <audio id="local-bgm-audio" loop preload="auto"></audio>
+
+  <!-- YouTube IFrame BGM Mini Player (Always rendered without display:none so iframe initializes and obeys autoplay) -->
+  <div id="yt-bgm-wrap" class="fixed bottom-28 left-4 w-44 h-24 rounded-xl overflow-hidden border-2 border-pink-500/60 shadow-2xl bg-black pointer-events-none" style="z-index: 5; opacity: 0.01;">
+    <div id="yt-bgm-player"></div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. GLOBAL CONFIG & HKDSE BIOLOGY QUESTION BANK
+       ========================================================================= */
+    const GAS_WEB_APP_URL = "YOUR_GAS_URL_HERE";
+    const LEADERBOARD_STORAGE_KEY = "hk_bio_crazy_taxi_leaderboard_v1";
+    const MISTAKE_STORAGE_KEY = "hk_bio_crazy_taxi_mistakes_v1";
+
+    const defaultQuestionBank = {
+      "chapter_1": {
+        "shortTitle": "探究與細胞",
+        "title": "單元一：科學探究與細胞生命基礎",
+        "questions": [
+          { "id": 101, "question": "在過氧化氫酶實驗中，「釋出的氣體使有餘燼的木條重燃」屬於哪一項？", "options": ["實驗觀察", "實驗推論", "科學假設", "控制變量"], "answer": 0, "reward": 30, "explanation": "能直接用感官或儀器見到的現象（如木條重燃、氣泡出現）屬觀察；推斷「釋出氧氣」或「含酶」才屬推論。" },
+          { "id": 102, "question": "將豬肝加入過氧化氫後出現氣泡，志光指「反應釋出了氧氣」。這句話屬於？", "options": ["實驗觀察", "實驗推論", "自變量", "實驗步驟"], "answer": 1, "reward": 30, "explanation": "肉眼只能觀察到無色氣泡，不能直接看出氣體是氧氣，必須靠木條重燃來「推論」出氧氣。" },
+          { "id": 103, "question": "用卡尺在指尖、手心及上臂逐次縮短距離測兩點觸覺時，「自變量」是什麼？", "options": ["測試的皮膚部位", "卡尺縮短的距離", "感受到一點的最小距離", "測試對象的年齡"], "answer": 0, "reward": 35, "explanation": "實驗者主動更改比較的條件是「不同皮膚部位」（1個自變量）；調整卡尺只是尋找閾值的量度步驟。" },
+          { "id": 104, "question": "進行皮膚兩點辨別測試時，為何可根據最短分辨距離推算觸覺感受器密度？", "options": ["皮膚表面越厚越敏感", "兩點觸覺由兩個沒有重疊的感受器產生", "手指尖沒有痛覺感受器", "卡尺溫度會刺激神經"], "answer": 1, "reward": 35, "explanation": "兩點必須分別刺激兩個互不重疊的感受野／感受器，大腦才分辨到兩點，這是測試的根本假設。" },
+          { "id": 105, "question": "兩點觸覺測試期間，隨機將卡尺調至 0 mm 確認測試對象只感到一點，目的為何？", "options": ["確保量度的有效性", "減少儀器讀數誤差", "增加受試者感受器數目", "縮短實驗總時間"], "answer": 0, "reward": 35, "explanation": "隨機加入 0 mm 測試可防止受試者心理預期而胡亂回答「兩點」，確保量度結果有效（Validity）。" },
+          { "id": 106, "question": "比較藥物療效時，讓對照組服用外觀相同的「安慰劑」（不含藥物），主要目的是？", "options": ["消除心理因素造成的偏差", "加快實驗組藥物吸收", "減少實驗樣本數目", "測試藥物的毒性"], "answer": 0, "reward": 30, "explanation": "安慰劑對照組能排除受試者因心理作用覺得好轉的影響，確保結果由藥物引起。" },
+          { "id": 107, "question": "在光學顯微鏡下見到字母「p」向右上方移動，其實原本的玻片樣本是？", "options": ["「d」向左下方移動", "「b」向右上方移動", "「q」向左上方移動", "「d」向右上方移動"], "answer": 0, "reward": 35, "explanation": "光學顯微鏡呈上下左右完全顛倒的倒立實像，「p」倒轉 180° 變成「d」，移動方向亦相反。" },
+          { "id": 108, "question": "使用 10× 目鏡和 40× 物鏡觀察細胞時，影像的總放大率是多少？", "options": ["50 倍", "400 倍", "4 倍", "4000 倍"], "answer": 1, "reward": 20, "explanation": "總放大率 = 目鏡放大率 × 物鏡放大率 = 10 × 40 = 400 倍。" },
+          { "id": 109, "question": "從低倍鏡轉用高倍鏡觀察細胞後，視野通常會有什麼變化？", "options": ["變亮，看到的細胞數目增加", "變暗，看到的細胞數目減少", "變亮，看到的細胞體積變小", "清晰度自動增加，不需調焦"], "answer": 1, "reward": 25, "explanation": "高倍鏡進光量減少故視野較暗，視野範圍變窄所以看到的細胞數目變少但細胞顯得更大。" },
+          { "id": 110, "question": "要觀察只有約 100 納米大小的病毒立體結構，必須使用哪種儀器？", "options": ["光學顯微鏡", "放大鏡", "電子顯微鏡", "解剖顯微鏡"], "answer": 2, "reward": 25, "explanation": "電子顯微鏡解像度遠高於光學顯微鏡，能觀察病毒及細微細胞器（如核糖體）。" },
+          { "id": 111, "question": "含羞草葉片受觸碰後迅速合攏，這主要展示生物的哪項基本特徵？", "options": ["感應性（對刺激作出反應）", "生殖作用", "排泄作用", "同化作用"], "answer": 0, "reward": 20, "explanation": "生物能探測環境變化並作出反應以避開傷害或提高生存機會，稱為感應性。" },
+          { "id": 112, "question": "人體透過呼吸作用呼出二氧化碳及排尿帶走尿素，這個排出代謝廢物的過程是？", "options": ["排遺", "排泄", "同化", "分泌"], "answer": 1, "reward": 25, "explanation": "排泄是清除體內「代謝廢物」（如尿素、CO₂）；排遺則是排出未消化的食物殘渣（糞便）。" },
+          { "id": 113, "question": "葉綠素分子核心不可缺少哪一種無機離子？", "options": ["鐵離子 (Fe²⁺)", "鈣離子 (Ca²⁺)", "鎂離子 (Mg²⁺)", "硝酸根離子 (NO₃⁻)"], "answer": 2, "reward": 25, "explanation": "植物需要鎂離子合成葉綠素；缺鎂會令葉片變黃，影響光合作用。" },
+          { "id": 114, "question": "構成紅血球內血紅蛋白以攜帶氧氣的關鍵無機離子是？", "options": ["鐵離子 (Fe²⁺)", "鎂離子 (Mg²⁺)", "鈉離子 (Na⁺)", "鉀離子 (K⁺)"], "answer": 0, "reward": 25, "explanation": "Fe²⁺ 是血紅蛋白的成分，缺乏鐵質會導致貧血，降低血液運氧能力。" },
+          { "id": 115, "question": "下列哪一種多糖主要作為植物細胞壁的結構材料？", "options": ["澱粉", "肝糖原", "纖維素", "蔗糖"], "answer": 2, "reward": 20, "explanation": "纖維素構成植物細胞壁提供機械支持；澱粉和肝糖原則分別是植物和動物的能量貯存物。" },
+          { "id": 116, "question": "細胞膜最基本的脂質雙分子層是由哪種分子構成？", "options": ["甘油三酯", "磷脂", "膽固醇", "脂肪酸"], "answer": 1, "reward": 25, "explanation": "磷脂具親水頭部與疏水尾部，在水中自動排列成雙分子層形成細胞膜。" },
+          { "id": 117, "question": "動物細胞與植物細胞都擁有，並負責控制物質進出細胞的構造是？", "options": ["細胞壁", "細胞膜", "大液泡", "葉綠體"], "answer": 1, "reward": 20, "explanation": "所有細胞均具具選擇透性的細胞膜；細胞壁、大液泡及葉綠體則並非動物細胞所有。" },
+          { "id": 118, "question": "哪一種細胞器是細胞進行需氧呼吸並產生大量 ATP 的主要場所？", "options": ["高爾基體", "滑面內質網", "線粒體", "核糖體"], "answer": 2, "reward": 20, "explanation": "線粒體為細胞提供能量；能量需求高的細胞（如心肌細胞、精子）線粒體特別豐富。" },
+          { "id": 119, "question": "在粗糙內質網表面附著的「核糖體」主要負責合成什麼物質？", "options": ["磷脂", "蛋白質", "纖維素", "核酸"], "answer": 1, "reward": 25, "explanation": "核糖體是蛋白質合成的場所；附在粗糙內質網的核糖體多合成運出細胞的蛋白或膜蛋白。" },
+          { "id": 120, "question": "原核細胞（如細菌）與真核細胞最主要的區別是什麼？", "options": ["原核細胞沒有核糖體", "原核細胞沒有遺傳物質 DNA", "原核細胞沒有核膜包圍的細胞核", "原核細胞沒有細胞膜"], "answer": 2, "reward": 25, "explanation": "原核細胞有 DNA 及核糖體，但缺乏核膜及線粒體、葉綠體等膜狀細胞器。" },
+          { "id": 121, "question": "夏天踢波爆汗後靠汗水蒸發降溫，這利用了水的哪項重要特性？", "options": ["高汽化潛熱", "低表面張力", "是良好溶劑", "無色透明"], "answer": 0, "reward": 25, "explanation": "水具有高汽化潛熱，蒸發少量汗液即可從皮膚帶走大量熱能，有效降溫。" },
+          { "id": 122, "question": "打邊爐時生雞蛋蛋白遇熱變成白色固體，原因是蛋白質發生了什麼變化？", "options": ["水解成葡萄糖", "受熱變性改變立體結構", "合成了新脂質", "水分完全蒸發"], "answer": 1, "reward": 25, "explanation": "高溫破壞維持蛋白質三維形狀的化學鍵，使其變性凝固且不可逆轉。" },
+          { "id": 123, "question": "冬眠中的北極熊主要靠分解體內厚脂肪提供能量，因為同等質量的脂肪較碳水化合物？", "options": ["含能量約高兩倍且不吸水", "更易溶於血液中", "可直接代替水分", "不需要氧氣就能完全氧化"], "answer": 0, "reward": 30, "explanation": "脂質的產能密度約為碳水化合物的兩倍，且不溶於水，適合長期高效貯存能量。" },
+          { "id": 124, "question": "人類成熟紅血球呈雙凹盤狀且「沒有細胞核」，這樣設計對身體有什麼好處？", "options": ["騰出更多空間盛載血紅蛋白運氧", "方便紅血球自行分裂增殖", "可以自行進行光合作用", "減少在微血管的壽命"], "answer": 0, "reward": 30, "explanation": "成熟紅血球捨棄細胞核以容納更多血紅蛋白，雙凹形亦增大表面積與體積比，加快氣體交換。" },
+          { "id": 125, "question": "製作洋蔥表皮臨時裝片時滴加「碘液」染色，在顯微鏡下最易看清哪種構造？", "options": ["線粒體", "細胞核（與澱粉粒）", "高爾基體", "核糖體"], "answer": 1, "reward": 25, "explanation": "碘液會將細胞核染成較深的黃褐色（若有澱粉則呈藍黑色），令原本透明的細胞核更易辨認。" }
+        ]
+      },
+      "chapter_2": {
+        "shortTitle": "酶與代謝",
+        "title": "單元二：酶與新陳代謝",
+        "questions": [
+          { "id": 201, "question": "當極端高溫作用於人體內的酶時，會引致什麼變化？", "options": ["活性無限增加", "變性並失去活性", "轉化為底物", "分子量變大"], "answer": 1, "reward": 35, "explanation": "高溫破壞酶的立體構象及活性部位，導致不可逆變性。" },
+          { "id": 202, "question": "酶在生物化學反應中的主要功能是？", "options": ["提供反應所需的能量", "降低反應所需活化能", "改變化學反應的平衡點", "增加生成物的總產量"], "answer": 1, "reward": 40, "explanation": "酶作為生物催化劑，能降低活化能並加快反應速率。" },
+          { "id": 203, "question": "人體胃蛋白酶（Pepsin）的最適 pH 值大約是多少？", "options": ["pH 2（強酸性）", "pH 7（中性）", "pH 8.5（弱鹼性）", "pH 12（強鹼性）"], "answer": 0, "reward": 30, "explanation": "胃液含鹽酸，胃蛋白酶在 pH 2 左右活性最高。" },
+          { "id": 204, "question": "解釋酶專一性的「鎖鑰假說」中，「鎖」與「鑰匙」分別代表？", "options": ["酶是鎖，底物是鑰匙", "底物是鎖，產物是鑰匙", "輔因子是鎖，酶是鑰匙", "產物是鎖，酶是鑰匙"], "answer": 0, "reward": 25, "explanation": "酶的活性部位形狀與特定底物互補，就像鎖和鑰匙。" },
+          { "id": 205, "question": "在低溫（例如 0°C）下，酶的反應速率很低是因為？", "options": ["酶已永久變性", "分子動能低，碰撞頻率下降", "底物被分解", "活性部位被破壞"], "answer": 1, "reward": 30, "explanation": "低溫只是減慢分子運動，酶並未變性，回暖後可恢復活性。" },
+          { "id": 206, "question": "競爭性抑制劑如何影響酶的催化作用？", "options": ["與活性部位爭奪結合位點", "破壞肽鍵使酶變性", "增加活化能需求", "直接分解產物"], "answer": 0, "reward": 35, "explanation": "競爭性抑制劑形狀與底物相似，能與活性部位可逆地結合。" },
+          { "id": 207, "question": "當底物濃度已達飽和時，再增加底物濃度對反應速率有何影響？", "options": ["速率繼續線性上升", "速率維持不變", "速率立即降至零", "酶會迅速變性"], "answer": 1, "reward": 30, "explanation": "所有酶的活性部位都已被佔滿，酶濃度成為限制因素。" },
+          { "id": 208, "question": "生物洗衣粉中的蛋白酶主要用來分解衣物上的哪類污漬？", "options": ["油漬", "血漬與奶漬", "澱粉漬", "泥土顆粒"], "answer": 1, "reward": 25, "explanation": "血漬與奶漬富含蛋白質，蛋白酶可將其分解為可溶小分子。" }
+        ]
+      },
+      "chapter_3": {
+        "shortTitle": "細胞運輸與營養",
+        "title": "單元三：物質運輸與人體營養",
+        "questions": [
+          { "id": 301, "question": "被動運輸（如擴散作用）的主要特徵是什麼？", "options": ["需要消耗 ATP", "逆濃度梯度進行", "順濃度梯度進行", "只發生於死細胞"], "answer": 2, "reward": 25, "explanation": "擴散作用沿濃度梯度由高至低移動，不需細胞提供 ATP。" },
+          { "id": 302, "question": "把動物紅血球放進蒸餾水中，會發生什麼現象？", "options": ["發生質壁分離", "細胞失水皺縮", "細胞吸水膨脹並爆裂", "沒有任何變化"], "answer": 2, "reward": 30, "explanation": "水藉滲透作用進入紅血球，因缺乏細胞壁而爆裂。" },
+          { "id": 303, "question": "植物根毛細胞吸收土壤中低濃度的礦物質離子主要依賴？", "options": ["滲透作用", "主動運輸", "簡易擴散", "胞吐作用"], "answer": 1, "reward": 30, "explanation": "逆濃度梯度吸收離子需要載體蛋白及消耗 ATP，屬主動運輸。" },
+          { "id": 304, "question": "膽汁在人體消化脂肪時有什麼作用？", "options": ["含脂肪酶直接水解脂肪", "把大油滴乳化成微細油滴", "把脂肪酸轉化為葡萄糖", "降低小腸內的 pH 值"], "answer": 1, "reward": 35, "explanation": "膽汁不含消化酶，膽鹽能乳化脂肪以增加接觸面積。" },
+          { "id": 305, "question": "小腸絨毛內的乳糜管主要吸收哪一種消化產物？", "options": ["葡萄糖", "氨基酸", "脂肪酸與甘油", "維生素 C"], "answer": 2, "reward": 30, "explanation": "脂肪酸與甘油重組為脂質後進入乳糜管（淋巴系統）。" },
+          { "id": 306, "question": "下列哪種構造大大增加了小腸吸收營養素的表面積？", "options": ["環狀肌肉層", "絨毛與微絨毛", "黏液腺", "盲腸"], "answer": 1, "reward": 25, "explanation": "摺疊的腸壁、絨毛及上皮細胞表面的微絨毛大幅增加表面積。" },
+          { "id": 307, "question": "缺乏維生素 C 會引致哪種缺乏症？", "options": ["夜盲症", "壞血病", "佝僂病", "貧血"], "answer": 1, "reward": 25, "explanation": "維生素 C 協助膠原蛋白合成，缺乏會導致牙齦出血（壞血病）。" }
+        ]
+      },
+      "chapter_4": {
+        "shortTitle": "呼吸與光合",
+        "title": "單元四：呼吸作用與光合作用",
+        "questions": [
+          { "id": 401, "question": "光合作用光反應階段發生在葉綠體的哪個部位？", "options": ["基質", "類囊體膜", "外膜", "核糖體"], "answer": 1, "reward": 35, "explanation": "光反應在類囊體膜進行，產生 ATP、NADPH 及釋放氧氣。" },
+          { "id": 402, "question": "光合作用暗反應（卡爾文循環）需要消耗光反應產生的哪兩種物質？", "options": ["氧氣與水", "ATP 與 NADPH", "二氧化碳與葉綠素", "葡萄糖與 NAD+"], "answer": 1, "reward": 35, "explanation": "卡爾文循環利用 ATP 和 NADPH 把 CO₂ 固定並還原為碳水化合物。" },
+          { "id": 403, "question": "人體骨骼肌在劇烈運動缺氧時，進行缺氧呼吸會產生什麼？", "options": ["乙醇與二氧化碳", "乳酸", "大量 ATP（38 個）", "氧氣"], "answer": 1, "reward": 25, "explanation": "動物細胞缺氧呼吸把丙酮酸轉化為乳酸，引致肌肉疲勞。" },
+          { "id": 404, "question": "需氧呼吸中的糖酵解（Glycolysis）是在細胞的哪裡進行？", "options": ["線粒體基質", "線粒體內膜", "細胞質", "細胞核"], "answer": 2, "reward": 30, "explanation": "糖酵解不需要氧，在細胞質把葡萄糖分解為丙酮酸。" },
+          { "id": 405, "question": "當光照強度不斷增加，光合作用速率最終不再上升，可能受哪項因素限制？", "options": ["氧氣濃度", "二氧化碳濃度或溫度", "水分蒸騰速率", "泥土酸鹼度"], "answer": 1, "reward": 30, "explanation": "當光不再是限制因素，CO₂ 濃度或溫度會成為新的限制因素。" },
+          { "id": 406, "question": "植物葉片上負責氣體交換與控制水分散失的構造是？", "options": ["角質層", "氣孔與保衛細胞", "木質部導管", "柵狀葉肉"], "answer": 1, "reward": 25, "explanation": "保衛細胞調節氣孔開合，讓 CO₂ 進入並控制蒸騰作用。" },
+          { "id": 407, "question": "酵母菌進行酒精發酵（缺氧呼吸）時會釋放哪種氣體使麵包發酵膨脹？", "options": ["氧氣", "氮氣", "二氧化碳", "氫氣"], "answer": 2, "reward": 25, "explanation": "酵母菌缺氧呼吸產生乙醇及二氧化碳氣泡。" }
+        ]
+      },
+      "chapter_5": {
+        "shortTitle": "協調與平衡",
+        "title": "單元五：協調、體內平衡與遺傳",
+        "questions": [
+          { "id": 501, "question": "人體血糖水平過高時，胰島會分泌哪種激素來降低血糖？", "options": ["胰高血糖素", "胰島素", "腎上腺素", "抗利尿激素"], "answer": 1, "reward": 25, "explanation": "胰島素促進肝臟及肌肉攝取葡萄糖並轉化為肝糖原。" },
+          { "id": 502, "question": "當手意外觸碰熱鍋時立刻縮手，這個反射動作的神經中樞位於？", "options": ["大腦皮層", "小腦", "脊髓", "延髓"], "answer": 2, "reward": 30, "explanation": "縮手反射屬於脊髓控制的快速保護性反射，無需大腦思考。" },
+          { "id": 503, "question": "神經衝動跨越突觸間隙時，是透過什麼方式傳遞給下一個神經元？", "options": ["電脈衝直接跳過", "釋放神經遞質擴散", "紅血球運送", "激素經血液輸送"], "answer": 1, "reward": 35, "explanation": "突觸前膜釋放神經遞質，擴散過突觸間隙並結合突觸後膜受體。" },
+          { "id": 504, "question": "在炎熱環境下，人體皮膚會產生哪種反應以增加散熱？", "options": ["皮膚微血管舒張及排汗增加", "皮膚微血管收縮", "豎毛肌收縮", "骨骼肌顫抖"], "answer": 0, "reward": 25, "explanation": "血管舒張增加血液流向表皮散熱，汗液蒸發帶走大量潛熱。" },
+          { "id": 505, "question": "DNA 分子的鹼基配對原則是？", "options": ["A 配 G、C 配 T", "A 配 T、C 配 G", "A 配 U、C 配 G", "A 配 C、G 配 T"], "answer": 1, "reward": 25, "explanation": "DNA 中腺嘌呤 (A) 與胸腺嘧啶 (T) 配對，胞嘧啶 (C) 與鳥嘌呤 (G) 配對。" },
+          { "id": 506, "question": "減數分裂的主要生物學意義是什麼？", "options": ["產生遺傳完全相同的體細胞", "使配子染色體數目減半並增加遺傳變異", "修補受損皮膚組織", "促進無性生殖"], "answer": 1, "reward": 35, "explanation": "減數分裂產生單倍體配子，透過獨立分配及互換增加變異。" },
+          { "id": 507, "question": "調節人體身體平衡及協調肌肉運動的主要腦部區域是？", "options": ["小腦", "腦幹（延髓）", "下丘腦", "視覺皮層"], "answer": 0, "reward": 25, "explanation": "小腦接收內耳平衡感覺器及肌肉訊息，協調姿勢與動作。" }
+        ]
+      }
+    };
+
+    let questionBank = JSON.parse(JSON.stringify(defaultQuestionBank));
+    let cloudLeaderboard = null;
+    let sessionMistakes = [];
+    let currentMistakeTab = 'session';
+    let currentStudent = { email: "", name: "" };
+    let selectedChapterKey = "chapter_1";
+    let questionDeck = [];
+
+    let gameScore = 29.00;
+    let correctCount = 0;
+    let totalAnswered = 0;
+    let cashPickedUp = 0;
+    let gameTimer = 60;
+    let maxCombo = 0;
+    let currentCombo = 0;
+    let timerInterval = null;
+    let gamePhase = 1;
+    let isGamePaused = false;
+    let isQuizOpen = false;
+    let isQuizLocked = false;
+    let quizAutoCloseTimer = null;
+
+    let nitroActive = false;
+    let nitroEndTime = 0;
+    const NITRO_DURATION = 5000;
+
+    let spinOutEndTime = 0;
+    let invulnEndTime = 0;
+    const CASH_SPAWN_CHANCE = 0.78;
+    const BOOST_SPAWN_CHANCE = 0.25;
+    const PENALTY_AMOUNT = 15.00;
+
+    /* =========================================================================
+       2. WEB AUDIO ENGINE (SFX 完整保留) + YOUTUBE BGM (林子祥《敢愛敢做》+ 自動保底)
+       ========================================================================= */
+    const BGM_YOUTUBE_ID = "BiONpDitGbU";
+
+    let audioCtx = null;
+    let audioReady = false;
+    let isMuted = false;
+
+    let masterGain = null;
+    let engineBusGain = null;
+    let sfxBusGain = null;
+    let bgmBusGain = null;
+
+    let engineOsc = null;
+    let engineOscGain = null;
+
+    let bgmInterval = null;
+    let bgmStep = 0;
+
+    let ytApiRequested = false;
+    let ytPlayer = null;
+    let ytPlayerReady = false;
+    let ytBgmActive = false;
+    let ytBgmFailed = false;
+    let ytFallbackTimer = null;
+    let ytErrorReason = '';
+
+    let localMp3Url = null;
+    let localMp3Name = '';
+    let localMp3Active = false;
+    let externalTabBgm = false;
+
+    function setYtWrapVisible(visible) {
+      const ytWrap = document.getElementById('yt-bgm-wrap');
+      if (!ytWrap) return;
+      if (visible) {
+        ytWrap.style.zIndex = '25';
+        ytWrap.style.opacity = ytBgmActive ? '0.22' : '0.92';
+        ytWrap.style.pointerEvents = 'auto';
+      } else {
+        ytWrap.style.zIndex = '5';
+        ytWrap.style.opacity = '0.01';
+        ytWrap.style.pointerEvents = 'none';
+      }
+    }
+
+    function openYouTubeExternalTab() {
+      externalTabBgm = true;
+      ytBgmActive = false;
+      clearTimeout(ytFallbackTimer);
+      if (ytPlayerReady && ytPlayer) {
+        try { ytPlayer.pauseVideo(); } catch (_) {}
+      }
+      setYtWrapVisible(false);
+      updateBGMIndicator('external');
+      window.open(`https://www.youtube.com/watch?v=${BGM_YOUTUBE_ID}`, '_blank', 'noopener');
+    }
+
+    function triggerMP3Upload() {
+      const inp = document.getElementById('bgm-file-input');
+      if (inp) inp.click();
+    }
+
+    function handleMP3FileSelected(e) {
+      const file = e && e.target && e.target.files && e.target.files[0];
+      if (!file) return;
+      const audioEl = document.getElementById('local-bgm-audio');
+      if (!audioEl) return;
+
+      if (localMp3Url) {
+        try { URL.revokeObjectURL(localMp3Url); } catch (_) {}
+      }
+      localMp3Url = URL.createObjectURL(file);
+      localMp3Name = file.name.replace(/\.[^/.]+$/, '');
+      localMp3Active = true;
+      ytBgmActive = false;
+      clearTimeout(ytFallbackTimer);
+
+      audioEl.src = localMp3Url;
+      audioEl.volume = 0.65;
+
+      const homeBtn = document.getElementById('home-mp3-btn');
+      if (homeBtn) homeBtn.textContent = `🎵 已選：${localMp3Name.slice(0, 10)}`;
+
+      syncBGMState();
+    }
+
+    function updateBGMIndicator(source) {
+      const el = document.getElementById('bgm-status-text');
+      if (!el) return;
+      if (isMuted) {
+        el.textContent = '背景音樂已靜音';
+      } else if (source === 'external') {
+        el.textContent = '已於新分頁播原曲（遊戲保留純音效）';
+      } else if (source === 'local_mp3') {
+        el.textContent = `自選音樂：${localMp3Name || '本機 MP3'}`;
+      } else if (source === 'youtube') {
+        el.textContent = '林子祥 - 敢愛敢做 (YouTube)';
+      } else if (source === 'fallback') {
+        el.textContent = ytErrorReason ? `${ytErrorReason} · 改播合成BGM` : '街機合成 BGM (保底模式)';
+      } else {
+        el.textContent = '林子祥 - 敢愛敢做 (載入中...)';
+      }
+    }
+
+    function initYouTubeBGM() {
+      if (localMp3Active || ytBgmFailed || ytApiRequested) return;
+
+      if (window.location && window.location.protocol === 'file:') {
+        ytBgmFailed = true;
+        ytErrorReason = '本機 file:// 無法播 YouTube';
+        updateBGMIndicator('fallback');
+        return;
+      }
+
+      ytApiRequested = true;
+
+      const prevCb = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = function () {
+        if (typeof prevCb === 'function') prevCb();
+        createYouTubePlayer();
+      };
+
+      if (window.YT && window.YT.Player) {
+        createYouTubePlayer();
+        return;
+      }
+
+      const tag = document.createElement('script');
+      tag.src = 'https://www.youtube.com/iframe_api';
+      tag.async = true;
+      tag.onerror = () => {
+        ytBgmFailed = true;
+        ytErrorReason = 'YouTube 無法連線';
+        updateBGMIndicator('fallback');
+      };
+      document.head.appendChild(tag);
+    }
+
+    function createYouTubePlayer() {
+      if (ytPlayer || ytBgmFailed || !window.YT || !window.YT.Player) return;
+      try {
+        const playerVars = {
+          autoplay: 0,
+          controls: 1,
+          disablekb: 1,
+          fs: 0,
+          loop: 1,
+          playlist: BGM_YOUTUBE_ID,
+          modestbranding: 1,
+          playsinline: 1,
+          rel: 0
+        };
+        if (window.location && window.location.origin && window.location.origin !== 'null' && window.location.protocol.startsWith('http')) {
+          playerVars.origin = window.location.origin;
+        }
+
+        ytPlayer = new window.YT.Player('yt-bgm-player', {
+          height: '96',
+          width: '176',
+          videoId: BGM_YOUTUBE_ID,
+          playerVars: playerVars,
+          events: {
+            onReady: function () {
+              ytPlayerReady = true;
+              syncBGMState();
+            },
+            onStateChange: function (event) {
+              if (!window.YT || !window.YT.PlayerState) return;
+              if (event.data === window.YT.PlayerState.PLAYING) {
+                ytBgmActive = true;
+                ytBgmFailed = false;
+                clearTimeout(ytFallbackTimer);
+                ytFallbackTimer = null;
+                updateBGMIndicator('youtube');
+                setYtWrapVisible(shouldPlayBGM());
+              } else if (event.data === window.YT.PlayerState.ENDED) {
+                if (shouldPlayBGM() && ytPlayerReady && !localMp3Active) {
+                  ytPlayer.playVideo();
+                }
+              }
+            },
+            onError: function (event) {
+              const code = event && event.data;
+              console.warn('YouTube BGM fallback triggered, error code:', code);
+              if (code === 101 || code === 150) {
+                ytErrorReason = 'YouTube 原片禁止外部嵌入';
+              } else if (code === 153) {
+                ytErrorReason = '請透過網址(Vercel/GitHub)開啟';
+              } else {
+                ytErrorReason = `YouTube 錯誤(${code || '?'})`;
+              }
+              ytBgmFailed = true;
+              ytBgmActive = false;
+              clearTimeout(ytFallbackTimer);
+              ytFallbackTimer = null;
+              setYtWrapVisible(false);
+              updateBGMIndicator('fallback');
+            }
+          }
+        });
+      } catch (e) {
+        console.warn('YouTube Player init failed:', e);
+        ytBgmFailed = true;
+        ytErrorReason = 'YouTube 初始化失敗';
+        updateBGMIndicator('fallback');
+      }
+    }
+
+    function shouldPlayBGM() {
+      const hud = document.getElementById('hud-container');
+      return Boolean(hud && !hud.classList.contains('hidden') && !isGamePaused && !isQuizOpen);
+    }
+
+    function syncBGMState() {
+      const wantPlay = shouldPlayBGM();
+      const localAudio = document.getElementById('local-bgm-audio');
+
+      if (externalTabBgm) {
+        setYtWrapVisible(false);
+        updateBGMIndicator(isMuted ? 'muted' : 'external');
+        return;
+      }
+
+      // 1. 若用戶匯入了本機 MP3，最優先播本機 MP3
+      if (localMp3Active && localAudio && localMp3Url) {
+        setYtWrapVisible(false);
+        if (ytPlayerReady && ytPlayer) {
+          try { ytPlayer.pauseVideo(); } catch (_) {}
+        }
+        localAudio.muted = isMuted;
+        localAudio.volume = 0.65;
+        if (wantPlay) {
+          localAudio.play().catch(() => {});
+        } else {
+          localAudio.pause();
+        }
+        updateBGMIndicator(isMuted ? 'muted' : 'local_mp3');
+        return;
+      }
+
+      // 2. 嘗試播 YouTube 串流《敢愛敢做》
+      setYtWrapVisible(wantPlay && !ytBgmFailed);
+
+      if (ytPlayerReady && ytPlayer && !ytBgmFailed) {
+        try {
+          if (isMuted) {
+            ytPlayer.mute();
+          } else {
+            ytPlayer.unMute();
+            ytPlayer.setVolume(65);
+          }
+
+          if (wantPlay) {
+            ytPlayer.playVideo();
+            if (!ytBgmActive && !ytFallbackTimer) {
+              ytFallbackTimer = setTimeout(() => {
+                if (!ytBgmActive && shouldPlayBGM() && !localMp3Active) {
+                  ytBgmFailed = true;
+                  ytErrorReason = ytErrorReason || 'YouTube 無法播放';
+                  setYtWrapVisible(false);
+                  updateBGMIndicator('fallback');
+                }
+              }, 4500);
+            }
+          } else {
+            ytPlayer.pauseVideo();
+          }
+        } catch (e) {
+          ytBgmFailed = true;
+          updateBGMIndicator('fallback');
+        }
+      } else if (wantPlay && ytBgmFailed) {
+        updateBGMIndicator('fallback');
+      } else if (wantPlay && !ytFallbackTimer && !ytBgmActive) {
+        ytFallbackTimer = setTimeout(() => {
+          if (!ytBgmActive && shouldPlayBGM() && !localMp3Active) {
+            ytBgmFailed = true;
+            ytErrorReason = ytErrorReason || 'YouTube 連線逾時';
+            setYtWrapVisible(false);
+            updateBGMIndicator('fallback');
+          }
+        }, 4500);
+      }
+
+      if (isMuted) {
+        updateBGMIndicator('muted');
+      } else if (ytBgmActive && !ytBgmFailed) {
+        updateBGMIndicator('youtube');
+      } else if (ytBgmFailed) {
+        updateBGMIndicator('fallback');
+      }
+    }
+
+    function initWebAudio() {
+      initYouTubeBGM();
+      if (audioReady) {
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        syncBGMState();
+        return;
+      }
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AC({ latencyHint: 'interactive' });
+
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = isMuted ? 0 : 1.0;
+        masterGain.connect(audioCtx.destination);
+
+        engineBusGain = audioCtx.createGain();
+        engineBusGain.gain.value = 1.0;
+        engineBusGain.connect(masterGain);
+
+        sfxBusGain = audioCtx.createGain();
+        sfxBusGain.gain.value = 1.0;
+        sfxBusGain.connect(masterGain);
+
+        bgmBusGain = audioCtx.createGain();
+        bgmBusGain.gain.value = 1.0;
+        bgmBusGain.connect(masterGain);
+
+        engineOsc = audioCtx.createOscillator();
+        engineOscGain = audioCtx.createGain();
+        engineOsc.type = 'sawtooth';
+        engineOsc.frequency.value = 40;
+        engineOscGain.gain.value = 0.0;
+        engineOsc.connect(engineOscGain);
+        engineOscGain.connect(engineBusGain);
+        engineOsc.start(0);
+
+        audioReady = true;
+        startGTABGM();
+        syncBGMState();
+
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+      } catch (e) {
+        console.warn('Web Audio init failed:', e);
+      }
+    }
+
+    function toggleMute() {
+      isMuted = !isMuted;
+      const btn = document.getElementById('btn-mute');
+      if (btn) btn.textContent = isMuted ? '🔇' : '🔊';
+      if (audioReady && masterGain) {
+        masterGain.gain.setTargetAtTime(isMuted ? 0 : 1.0, audioCtx.currentTime, 0.03);
+      }
+      syncBGMState();
+    }
+
+    function ensureAudio() {
+      if (!audioReady) return false;
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return !isMuted;
+    }
+
+    function muteEngineNow() {
+      if (!audioReady) return;
+      const now = audioCtx.currentTime;
+      if (engineOscGain) engineOscGain.gain.setValueAtTime(0, now);
+      if (engineBusGain) engineBusGain.gain.setValueAtTime(0, now);
+    }
+
+    function muteForQuiz() {
+      isQuizOpen = true;
+      syncBGMState();
+      if (!audioReady) return;
+      const now = audioCtx.currentTime;
+      engineBusGain.gain.cancelScheduledValues(now);
+      engineBusGain.gain.setValueAtTime(0, now);
+      bgmBusGain.gain.cancelScheduledValues(now);
+      bgmBusGain.gain.setTargetAtTime(0, now, 0.02);
+    }
+
+    function unmuteAfterQuiz() {
+      isQuizOpen = false;
+      syncBGMState();
+      if (!audioReady) return;
+      const now = audioCtx.currentTime;
+      engineBusGain.gain.cancelScheduledValues(now);
+      engineBusGain.gain.setTargetAtTime(1.0, now, 0.05);
+      bgmBusGain.gain.cancelScheduledValues(now);
+      bgmBusGain.gain.setTargetAtTime(1.0, now, 0.08);
+    }
+
+    function startGTABGM() {
+      if (bgmInterval) return;
+      const bassNotes = [65.41, 65.41, 0, 77.78, 87.31, 92.50, 98.00, 0, 116.54, 98.00, 87.31, 77.78, 65.41, 0, 98.00, 0];
+
+      bgmInterval = setInterval(() => {
+        if (!ensureAudio() || !shouldPlayBGM() || localMp3Active || externalTabBgm || (ytBgmActive && !ytBgmFailed)) return;
+        const now = audioCtx.currentTime;
+        const step = bgmStep % 16;
+        const note = bassNotes[step];
+        if (note > 0) {
+          const o = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          const f = audioCtx.createBiquadFilter();
+          o.type = 'sawtooth';
+          o.frequency.value = note;
+          f.type = 'lowpass';
+          f.frequency.setValueAtTime(450, now);
+          f.frequency.exponentialRampToValueAtTime(120, now + 0.15);
+          g.gain.setValueAtTime(0.14, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          o.connect(f); f.connect(g); g.connect(bgmBusGain);
+          o.start(now); o.stop(now + 0.2);
+        }
+        if (step === 4 || step === 12) {
+          const bufSize = Math.floor(audioCtx.sampleRate * 0.12);
+          const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+          const d = buf.getChannelData(0);
+          for (let i = 0; i < bufSize; i++) d[i] = Math.random() * 2 - 1;
+          const s = audioCtx.createBufferSource(); s.buffer = buf;
+          const sf = audioCtx.createBiquadFilter(); sf.type = 'highpass'; sf.frequency.value = 1000;
+          const sg = audioCtx.createGain();
+          sg.gain.setValueAtTime(0.15, now);
+          sg.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+          s.connect(sf); sf.connect(sg); sg.connect(bgmBusGain);
+          s.start(now);
+        }
+        if (step % 2 === 0) {
+          const h = audioCtx.createOscillator();
+          const hg = audioCtx.createGain();
+          h.type = 'square'; h.frequency.value = 6000 + Math.random() * 2000;
+          hg.gain.setValueAtTime(0.03, now);
+          hg.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+          h.connect(hg); hg.connect(bgmBusGain);
+          h.start(now); h.stop(now + 0.05);
+        }
+        bgmStep++;
+      }, 125);
+    }
+
+    function updateEngineSound(speed) {
+      if (!audioReady || isQuizOpen || isGamePaused) return;
+      const now = audioCtx.currentTime;
+      const pitch = 42 + Math.abs(speed) * 185;
+      engineOsc.frequency.setTargetAtTime(pitch, now, 0.015);
+      const vol = gamePhase === 2 ? Math.min(0.1, 0.015 + Math.abs(speed) * 0.09) : 0.0;
+      engineOscGain.gain.setTargetAtTime(vol, now, 0.02);
+    }
+
+    function playSFX(freqs, type, duration, volume, delayStep) {
+      if (!ensureAudio()) return;
+      const now = audioCtx.currentTime;
+      freqs.forEach((freq, idx) => {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        const t = now + idx * (delayStep || 0);
+        o.type = type || 'sine';
+        o.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(volume || 0.2, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + (duration || 0.15));
+        o.connect(g); g.connect(sfxBusGain);
+        o.start(t); o.stop(t + (duration || 0.15) + 0.01);
+      });
+    }
+
+    function playSwitchLaneSound() {
+      if (!ensureAudio()) return;
+      const now = audioCtx.currentTime;
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = 'square';
+      o.frequency.setValueAtTime(420, now);
+      o.frequency.exponentialRampToValueAtTime(840, now + 0.045);
+      g.gain.setValueAtTime(0.1, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+      o.connect(g); g.connect(sfxBusGain);
+      o.start(now); o.stop(now + 0.05);
+    }
+
+    function playCrashSound() {
+      if (!ensureAudio()) return;
+      const now = audioCtx.currentTime;
+      const bufSize = Math.floor(audioCtx.sampleRate * 0.25);
+      const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) d[i] = Math.random() * 2 - 1;
+      const s = audioCtx.createBufferSource(); s.buffer = buf;
+      const f = audioCtx.createBiquadFilter();
+      f.type = 'lowpass';
+      f.frequency.setValueAtTime(900, now);
+      f.frequency.exponentialRampToValueAtTime(80, now + 0.25);
+      const g = audioCtx.createGain();
+      g.gain.setValueAtTime(0.4, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+      s.connect(f); f.connect(g); g.connect(sfxBusGain);
+      s.start(now);
+
+      const thud = audioCtx.createOscillator();
+      const tg = audioCtx.createGain();
+      thud.type = 'sine';
+      thud.frequency.setValueAtTime(80, now);
+      thud.frequency.exponentialRampToValueAtTime(30, now + 0.15);
+      tg.gain.setValueAtTime(0.35, now);
+      tg.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+      thud.connect(tg); tg.connect(sfxBusGain);
+      thud.start(now); thud.stop(now + 0.16);
+    }
+
+    function playCashPickupSound() {
+      playSFX([1318.51, 1567.98, 2093.00], 'sine', 0.1, 0.2, 0.05);
+    }
+
+    function playSuccessSound() {
+      playSFX([523.25, 659.25, 783.99, 1046.50], 'sine', 0.18, 0.2, 0.07);
+    }
+
+    function playNitroActivateSound() {
+      if (!ensureAudio()) return;
+      const now = audioCtx.currentTime;
+      const sw = audioCtx.createOscillator();
+      const sg = audioCtx.createGain();
+      sw.type = 'sawtooth';
+      sw.frequency.setValueAtTime(160, now);
+      sw.frequency.exponentialRampToValueAtTime(1400, now + 0.25);
+      sw.frequency.exponentialRampToValueAtTime(500, now + 0.5);
+      sg.gain.setValueAtTime(0.25, now);
+      sg.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+      sw.connect(sg); sg.connect(sfxBusGain);
+      sw.start(now); sw.stop(now + 0.52);
+    }
+
+    function playSpinoutSound() {
+      if (!ensureAudio()) return;
+      const now = audioCtx.currentTime;
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(300, now);
+      o.frequency.linearRampToValueAtTime(80, now + 0.4);
+      g.gain.setValueAtTime(0.25, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+      o.connect(g); g.connect(sfxBusGain);
+      o.start(now); o.stop(now + 0.45);
+    }
+
+    function playEndgameFanfare() {
+      playSFX([523.25, 659.25, 783.99, 659.25, 783.99, 1046.50, 783.99, 1046.50], 'sine', 0.22, 0.18, 0.1);
+    }
+
+    /* =========================================================================
+       3. THREE.JS ENGINE - HONG KONG COASTAL LEGO WORLD
+       ========================================================================= */
+    let scene, camera, renderer;
+    let playerGroup, playerLeftLeg, playerRightLeg, playerLeftArm, playerRightArm;
+    let legoTaxiGroup, taxiArrowMarker;
+    let frontWheelHubs = [], allWheelMeshes = [], brakeLightMats = [];
+    let minimapCtx;
+
+    let nitroFlameLeft = null;
+    let nitroFlameRight = null;
+    let nitroSpeedLines = null;
+    let nitroParticleGroup = null;
+    let nitroParticles = [];
+
+    const LANES = [-4.0, 0.0, 4.0];
+    let currentLaneIndex = 1;
+    let targetX = LANES[1];
+
+    let npcVehicles = [];
+    let legoPedestrians = [];
+    let cashPickups = [];
+    let boostPads = [];
+    let harborBoats = [];
+    let neonSigns = [];
+
+    const CHUNK_SIZE = 60;
+    const POOL_SIZE = 6;
+    let chunkPool = [];
+
+    let walkAnimTime = 0;
+    let worldClock = 0;
+
+    let taxiPhysics = { x: 0.0, z: -25, speed: 0, bodyRoll: 0, bounce: 0 };
+    let playerPos = { x: 9.2, y: 0.4, z: -25, rotY: -Math.PI / 2 };
+    const keys = { w: false, a: false, s: false, d: false, space: false };
+
+    const LEGO_RED = 0xdc2626;
+    const LEGO_YELLOW = 0xfacc15;
+    const LEGO_BLUE = 0x2563eb;
+    const LEGO_GREEN = 0x16a34a;
+    const LEGO_WHITE = 0xf8fafc;
+    const LEGO_BLACK = 0x1e293b;
+    const CASH_GREEN = 0x22c55e;
+    const CASH_DARK = 0x15803d;
+
+    function init3DWorld() {
+      const container = document.getElementById('webgl-container');
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x38bdf8);
+      scene.fog = new THREE.FogExp2(0x7dd3fc, 0.0055);
+
+      camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 600);
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.15;
+      container.appendChild(renderer.domElement);
+
+      setupLighting();
+      createBackdropScenery();
+      initChunkPool();
+      createLegoTaxiModel();
+      createLegoPlayerModel();
+      createNitroEffectSystem();
+      initNPCVehicles();
+      initNPCPedestrians();
+
+      const minimapCanvas = document.getElementById('minimap');
+      minimapCtx = minimapCanvas.getContext('2d');
+      window.addEventListener('resize', onWindowResize);
+      setupControls();
+      animate();
+    }
+
+    function setupLighting() {
+      scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+      const hemi = new THREE.HemisphereLight(0xbae6fd, 0x334155, 0.45);
+      scene.add(hemi);
+
+      const sun = new THREE.DirectionalLight(0xfffbeb, 1.35);
+      sun.position.set(50, 95, 45);
+      sun.castShadow = true;
+      sun.shadow.mapSize.width = 1024;
+      sun.shadow.mapSize.height = 1024;
+      sun.shadow.camera.near = 10;
+      sun.shadow.camera.far = 260;
+      sun.shadow.camera.left = -60;
+      sun.shadow.camera.right = 60;
+      sun.shadow.camera.top = 60;
+      sun.shadow.camera.bottom = -60;
+      scene.add(sun);
+    }
+
+    function createBackdropScenery() {
+      // Distant Lion Rock / HK Mountain silhouette ridge along the far harbour horizon
+      const ridgeMat = new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.9 });
+      for (let i = 0; i < 12; i++) {
+        const peakH = 25 + Math.random() * 35;
+        const peak = new THREE.Mesh(new THREE.ConeGeometry(28 + Math.random() * 14, peakH, 5), ridgeMat);
+        peak.position.set(-140 - Math.random() * 40, peakH / 2 - 4, -260 + i * 48);
+        scene.add(peak);
+      }
+    }
+
+    function createLegoBrick(width, height, depth, color, studRows, studCols) {
+      studRows = studRows || Math.max(1, Math.min(8, Math.floor(depth / 0.9)));
+      studCols = studCols || Math.max(1, Math.min(8, Math.floor(width / 0.9)));
+      const group = new THREE.Group();
+      const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.32, metalness: 0.08 });
+      const base = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), mat);
+      base.castShadow = true;
+      base.receiveShadow = true;
+      group.add(base);
+
+      const studGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.18, 10);
+      const xStep = width / studCols;
+      const zStep = depth / studRows;
+      for (let r = 0; r < studRows; r++) {
+        for (let c = 0; c < studCols; c++) {
+          const stud = new THREE.Mesh(studGeo, mat);
+          stud.position.set(-width / 2 + xStep * (c + 0.5), height / 2 + 0.09, -depth / 2 + zStep * (r + 0.5));
+          group.add(stud);
+        }
+      }
+      return group;
+    }
+
+    function createLegoTaxiModel() {
+      legoTaxiGroup = new THREE.Group();
+
+      const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x0f172a, opacity: 0.82, transparent: true, roughness: 0.1, metalness: 0.2 });
+      const wheelMat = new THREE.MeshStandardMaterial({ color: LEGO_BLACK, roughness: 0.75 });
+      const rimMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.6, roughness: 0.3 });
+
+      // Iconic Hong Kong Red Taxi body + Silver/White Roof
+      const base = createLegoBrick(2.4, 0.78, 4.6, LEGO_RED, 5, 3);
+      base.position.y = 0.62;
+      legoTaxiGroup.add(base);
+
+      // Front hood & bumper
+      const bumperMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.5, roughness: 0.3 });
+      const frontBumper = new THREE.Mesh(new THREE.BoxGeometry(2.45, 0.26, 0.25), bumperMat);
+      frontBumper.position.set(0, 0.42, -2.35);
+      const rearBumper = new THREE.Mesh(new THREE.BoxGeometry(2.45, 0.26, 0.25), bumperMat);
+      rearBumper.position.set(0, 0.42, 2.35);
+      legoTaxiGroup.add(frontBumper, rearBumper);
+
+      // Silver-white Roof
+      const roof = createLegoBrick(2.15, 0.56, 2.3, LEGO_WHITE, 3, 3);
+      roof.position.set(0, 1.72, 0.15);
+      legoTaxiGroup.add(roof);
+
+      // Glowing Yellow TAXI Sign
+      const signMat = new THREE.MeshStandardMaterial({ color: LEGO_YELLOW, emissive: 0xfacc15, emissiveIntensity: 0.55 });
+      const taxiSign = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.28, 0.38), signMat);
+      taxiSign.position.set(0, 2.18, -0.15);
+      legoTaxiGroup.add(taxiSign);
+
+      // Cabin Glass
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.55, 2.25), glassMat);
+      cabin.position.set(0, 1.25, 0.15);
+      legoTaxiGroup.add(cabin);
+
+      // Headlights (front is -Z)
+      const headMat = new THREE.MeshStandardMaterial({ color: 0xfef9c3, emissive: 0xfef08a, emissiveIntensity: 0.7 });
+      [-0.78, 0.78].forEach(x => {
+        const hl = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.22, 0.1), headMat);
+        hl.position.set(x, 0.72, -2.32);
+        legoTaxiGroup.add(hl);
+      });
+
+      // Side Mirrors
+      const mirrorMat = new THREE.MeshStandardMaterial({ color: LEGO_RED, roughness: 0.3 });
+      [-1.3, 1.3].forEach(x => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.18, 0.25), mirrorMat);
+        m.position.set(x, 1.1, -0.75);
+        legoTaxiGroup.add(m);
+      });
+
+      // Wheels (Front is -Z, Rear is +Z)
+      const wheelGeo = new THREE.CylinderGeometry(0.45, 0.45, 0.34, 16);
+      wheelGeo.rotateZ(Math.PI / 2);
+      const rimGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.36, 12);
+      rimGeo.rotateZ(Math.PI / 2);
+
+      const wheelPositions = [
+        { pos: [-1.26, 0.45, -1.35], front: true },
+        { pos: [1.26, 0.45, -1.35], front: true },
+        { pos: [-1.26, 0.45, 1.35], front: false },
+        { pos: [1.26, 0.45, 1.35], front: false }
+      ];
+      frontWheelHubs = [];
+      allWheelMeshes = [];
+
+      wheelPositions.forEach(wp => {
+        const hub = new THREE.Group();
+        hub.position.set(...wp.pos);
+        const tire = new THREE.Mesh(wheelGeo, wheelMat);
+        tire.castShadow = true;
+        const rim = new THREE.Mesh(rimGeo, rimMat);
+        hub.add(tire, rim);
+        legoTaxiGroup.add(hub);
+
+        allWheelMeshes.push(tire, rim);
+        if (wp.front) frontWheelHubs.push(hub);
+      });
+
+      // Tail / Brake Lights (rear is +Z)
+      brakeLightMats = [];
+      [-0.82, 0.82].forEach(x => {
+        const bMat = new THREE.MeshStandardMaterial({ color: 0xff2222, emissive: 0x7f1d1d, emissiveIntensity: 0.5 });
+        const brake = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.22, 0.1), bMat);
+        brake.position.set(x, 0.72, 2.32);
+        legoTaxiGroup.add(brake);
+        brakeLightMats.push(bMat);
+      });
+
+      // Floating Phase-1 Boarding Arrow Marker above taxi
+      taxiArrowMarker = new THREE.Group();
+      const arrowMat = new THREE.MeshStandardMaterial({ color: LEGO_YELLOW, emissive: 0xfacc15, emissiveIntensity: 0.7 });
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.9, 8), arrowMat);
+      cone.rotation.x = Math.PI;
+      taxiArrowMarker.add(cone);
+      taxiArrowMarker.position.set(0, 3.6, 0);
+      legoTaxiGroup.add(taxiArrowMarker);
+
+      legoTaxiGroup.position.set(taxiPhysics.x, 0, taxiPhysics.z);
+      scene.add(legoTaxiGroup);
+    }
+
+    function createLegoPlayerModel() {
+      playerGroup = new THREE.Group();
+      const yellowMat = new THREE.MeshStandardMaterial({ color: LEGO_YELLOW, roughness: 0.3 });
+      const blueMat = new THREE.MeshStandardMaterial({ color: LEGO_BLUE, roughness: 0.3 });
+      const redMat = new THREE.MeshStandardMaterial({ color: LEGO_RED, roughness: 0.3 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a });
+
+      // Head with stud & sunglasses
+      const head = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.6, 16), yellowMat);
+      head.position.y = 1.5;
+      head.castShadow = true;
+      const stud = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.15, 12), yellowMat);
+      stud.position.y = 1.87;
+      const glasses = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.16, 0.12), darkMat);
+      glasses.position.set(0, 1.54, -0.32);
+      playerGroup.add(head, stud, glasses);
+
+      // Torso
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.8, 0.42), redMat);
+      torso.position.y = 0.85;
+      torso.castShadow = true;
+      playerGroup.add(torso);
+
+      // Legs
+      const legGeo = new THREE.BoxGeometry(0.34, 0.65, 0.36);
+      playerLeftLeg = new THREE.Mesh(legGeo, blueMat);
+      playerLeftLeg.position.set(-0.2, 0.33, 0);
+      playerRightLeg = new THREE.Mesh(legGeo, blueMat);
+      playerRightLeg.position.set(0.2, 0.33, 0);
+      playerGroup.add(playerLeftLeg, playerRightLeg);
+
+      // Arms
+      const armGeo = new THREE.CylinderGeometry(0.12, 0.12, 0.58, 12);
+      playerLeftArm = new THREE.Mesh(armGeo, redMat);
+      playerLeftArm.position.set(-0.54, 0.85, 0);
+      playerRightArm = new THREE.Mesh(armGeo, redMat);
+      playerRightArm.position.set(0.54, 0.85, 0);
+      playerGroup.add(playerLeftArm, playerRightArm);
+
+      playerGroup.position.set(playerPos.x, playerPos.y, playerPos.z);
+      scene.add(playerGroup);
+    }
+
+    function createNitroEffectSystem() {
+      const flameMat = new THREE.MeshBasicMaterial({ color: 0x00f0ff, transparent: true, opacity: 0.9 });
+      const flameGeo = new THREE.ConeGeometry(0.26, 1.6, 8);
+      flameGeo.rotateX(Math.PI / 2);
+
+      nitroFlameLeft = new THREE.Mesh(flameGeo, flameMat);
+      nitroFlameLeft.position.set(-0.62, 0.45, 2.95);
+      nitroFlameLeft.visible = false;
+      legoTaxiGroup.add(nitroFlameLeft);
+
+      nitroFlameRight = new THREE.Mesh(flameGeo, flameMat);
+      nitroFlameRight.position.set(0.62, 0.45, 2.95);
+      nitroFlameRight.visible = false;
+      legoTaxiGroup.add(nitroFlameRight);
+
+      nitroParticleGroup = new THREE.Group();
+      const pGeo = new THREE.BoxGeometry(0.14, 0.14, 0.14);
+      const pMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+      for (let i = 0; i < 28; i++) {
+        const p = new THREE.Mesh(pGeo, pMat);
+        p.visible = false;
+        nitroParticleGroup.add(p);
+        nitroParticles.push({ mesh: p, life: 0, vx: 0, vy: 0, vz: 0 });
+      }
+      scene.add(nitroParticleGroup);
+
+      const linesGeo = new THREE.BufferGeometry();
+      const lineCount = 80;
+      const posArr = new Float32Array(lineCount * 6);
+      for (let i = 0; i < lineCount; i++) {
+        const x = (Math.random() - 0.5) * 24;
+        const y = Math.random() * 8 + 0.5;
+        const z = -Math.random() * 45;
+        posArr[i * 6] = x; posArr[i * 6 + 1] = y; posArr[i * 6 + 2] = z;
+        posArr[i * 6 + 3] = x; posArr[i * 6 + 4] = y; posArr[i * 6 + 5] = z - 4.0;
+      }
+      linesGeo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
+      const linesMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0 });
+      nitroSpeedLines = new THREE.LineSegments(linesGeo, linesMat);
+      scene.add(nitroSpeedLines);
+    }
+
+    /* Track Chunks - Placed Ahead of Starting Position */
+    function initChunkPool() {
+      chunkPool.forEach(c => scene.remove(c));
+      chunkPool = [];
+      cashPickups = [];
+      boostPads = [];
+      harborBoats = [];
+      neonSigns = [];
+
+      // Taxi starts at z = -25, drives toward -Z.
+      // Spawn chunks at z = 0, -60, -120, -180, -240, -300
+      for (let i = 0; i < POOL_SIZE; i++) {
+        const zPos = -i * CHUNK_SIZE;
+        const chunk = createRoadChunk(zPos, i === 0);
+        chunkPool.push(chunk);
+        scene.add(chunk);
+      }
+    }
+
+    function createRoadChunk(zPos, isStartChunk) {
+      const group = new THREE.Group();
+      group.position.z = zPos;
+
+      // Road Surface
+      const roadMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 });
+      const road = new THREE.Mesh(new THREE.PlaneGeometry(16, CHUNK_SIZE), roadMat);
+      road.rotation.x = -Math.PI / 2;
+      road.receiveShadow = true;
+      group.add(road);
+
+      // Lane Markings
+      const lineMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+      for (let z = -CHUNK_SIZE / 2 + 2; z < CHUNK_SIZE / 2; z += 6) {
+        [-2, 2].forEach(x => {
+          const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 3), lineMat);
+          dash.rotation.x = -Math.PI / 2;
+          dash.position.set(x, 0.02, z);
+          group.add(dash);
+        });
+      }
+
+      // Red/White Curbs
+      [-8.15, 8.15].forEach(x => {
+        for (let z = -CHUNK_SIZE / 2 + 2.5; z < CHUNK_SIZE / 2; z += 5) {
+          const cMat = new THREE.MeshStandardMaterial({ color: (Math.abs(Math.floor(z)) % 2 === 0) ? 0xef4444 : 0xf8fafc, roughness: 0.5 });
+          const curb = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.25, 4.8), cMat);
+          curb.position.set(x, 0.12, z);
+          group.add(curb);
+        }
+      });
+
+      // Sidewalks (Promenade on Left, City Pavement on Right)
+      [-9.8, 9.8].forEach(x => {
+        const walk = createLegoBrick(3.2, 0.4, CHUNK_SIZE, 0x94a3b8, 12, 2);
+        walk.position.set(x, 0.2, 0);
+        group.add(walk);
+      });
+
+      // LEFT SIDE: Victoria Harbour Promenade + Sea + Boats
+      const waterMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.15, metalness: 0.35 });
+      const water = new THREE.Mesh(new THREE.PlaneGeometry(180, CHUNK_SIZE), waterMat);
+      water.rotation.x = -Math.PI / 2;
+      water.position.set(-101, -0.35, 0);
+      group.add(water);
+
+      // Harbourfront railing & street lamps
+      const railMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.4, roughness: 0.3 });
+      const railBar = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.12, CHUNK_SIZE), railMat);
+      railBar.position.set(-11.2, 1.05, 0);
+      group.add(railBar);
+      for (let rz = -CHUNK_SIZE / 2 + 5; rz < CHUNK_SIZE / 2; rz += 15) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.85, 0.18), railMat);
+        post.position.set(-11.2, 0.7, rz);
+        group.add(post);
+
+        // Promenade LEGO Lamp
+        const lampPole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 4.2, 8), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+        lampPole.position.set(-10.5, 2.3, rz);
+        const lampHead = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 10), new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfacc15, emissiveIntensity: 0.6 }));
+        lampHead.position.set(-10.5, 4.45, rz);
+        group.add(lampPole, lampHead);
+      }
+
+      // Occasional LEGO Star Ferry / Junk Boat on Victoria Harbour
+      if (Math.random() < 0.55) {
+        const boat = createLegoBoat();
+        boat.position.set(-28 - Math.random() * 25, 0.1, (Math.random() - 0.5) * 35);
+        group.add(boat);
+        harborBoats.push({ mesh: boat, baseZ: boat.position.z, phase: Math.random() * Math.PI * 2 });
+      }
+
+      // RIGHT SIDE: Hong Kong LEGO Skyscrapers + Neon Signs + Palm Trees
+      for (let bz = -CHUNK_SIZE / 2 + 10; bz < CHUNK_SIZE / 2; bz += 19) {
+        const h = 11 + Math.floor(Math.random() * 16);
+        const color = [LEGO_RED, LEGO_BLUE, LEGO_GREEN, LEGO_YELLOW, 0xec4899, 0x8b5cf6, 0x0ea5e9][Math.floor(Math.random() * 7)];
+        const bldg = createLegoBrick(8.5, h, 13, color, 6, 4);
+        bldg.position.set(16.8, h / 2, bz);
+        group.add(bldg);
+
+        // Glowing windows strip
+        const winMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfde047, emissiveIntensity: 0.45 });
+        for (let wy = 3; wy < h - 2; wy += 3.2) {
+          const win = new THREE.Mesh(new THREE.BoxGeometry(0.15, 1.1, 8.5), winMat);
+          win.position.set(12.5, wy, bz);
+          group.add(win);
+        }
+
+        // Protruding HK Neon Sign
+        if (Math.random() < 0.7) {
+          const signColors = [0xff007f, 0x00f0ff, 0xfacc15, 0x4ade80];
+          const sc = signColors[Math.floor(Math.random() * signColors.length)];
+          const signMat = new THREE.MeshStandardMaterial({ color: sc, emissive: sc, emissiveIntensity: 0.8 });
+          const neon = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.4, 0.35), signMat);
+          neon.position.set(10.8, 5.2 + Math.random() * 3.5, bz);
+          group.add(neon);
+          neonSigns.push(neon);
+        }
+      }
+
+      if (!isStartChunk) {
+        respawnInteractablesForChunk(group);
+      }
+      return group;
+    }
+
+    function createLegoBoat() {
+      const boat = new THREE.Group();
+      const hull = createLegoBrick(3.4, 1.0, 9.0, 0xf8fafc, 4, 2);
+      hull.position.y = 0.2;
+      const deck = createLegoBrick(2.8, 0.9, 5.4, 0x15803d, 3, 2);
+      deck.position.y = 1.15;
+      const funnel = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.45, 1.4, 10), new THREE.MeshStandardMaterial({ color: LEGO_YELLOW }));
+      funnel.position.set(0, 2.0, 0);
+      boat.add(hull, deck, funnel);
+      return boat;
+    }
+
+    function respawnInteractablesForChunk(group) {
+      cashPickups = cashPickups.filter(c => c.chunkGroup !== group);
+      boostPads = boostPads.filter(b => b.chunkGroup !== group);
+
+      for (let i = group.children.length - 1; i >= 0; i--) {
+        if (group.children[i].isCashPickup || group.children[i].isBoostPad) {
+          group.remove(group.children[i]);
+        }
+      }
+
+      if (Math.random() < CASH_SPAWN_CHANCE) {
+        const lane = LANES[Math.floor(Math.random() * 3)];
+        const cashMesh = create3DCashPickupModel();
+        cashMesh.isCashPickup = true;
+        cashMesh.position.set(lane, 1.15, (Math.random() - 0.5) * CHUNK_SIZE * 0.65);
+        group.add(cashMesh);
+        cashPickups.push({ mesh: cashMesh, active: true, chunkGroup: group, baseY: 1.15 });
+      }
+
+      if (Math.random() < BOOST_SPAWN_CHANCE) {
+        const lane = LANES[Math.floor(Math.random() * 3)];
+        const padMesh = createBoostPadModel();
+        padMesh.isBoostPad = true;
+        padMesh.position.set(lane, 0.04, (Math.random() - 0.5) * CHUNK_SIZE * 0.5);
+        group.add(padMesh);
+        boostPads.push({ mesh: padMesh, active: true, chunkGroup: group });
+      }
+    }
+
+    function create3DCashPickupModel() {
+      const group = new THREE.Group();
+
+      const greenMat = new THREE.MeshStandardMaterial({ color: CASH_GREEN, roughness: 0.25, emissive: 0x15803d, emissiveIntensity: 0.45 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: CASH_DARK, roughness: 0.4 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: LEGO_YELLOW, metalness: 0.6, roughness: 0.2 });
+
+      for (let i = 0; i < 3; i++) {
+        const bill = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.2, 0.9), greenMat);
+        bill.position.y = i * 0.22;
+        bill.rotation.y = (i - 1) * 0.08;
+        bill.castShadow = true;
+        group.add(bill);
+
+        const band = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.22, 0.92), goldMat);
+        band.position.y = i * 0.22;
+        band.rotation.y = (i - 1) * 0.08;
+        group.add(band);
+      }
+
+      const studGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.12, 10);
+      [-0.5, 0.5].forEach(sx => {
+        const stud = new THREE.Mesh(studGeo, darkMat);
+        stud.position.set(sx, 0.56, 0);
+        group.add(stud);
+      });
+
+      const ringGeo = new THREE.TorusGeometry(1.3, 0.06, 8, 24);
+      ringGeo.rotateX(Math.PI / 2);
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0x4ade80, transparent: true, opacity: 0.7 });
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.position.y = -0.22;
+      group.add(ring);
+
+      return group;
+    }
+
+    function createBoostPadModel() {
+      const group = new THREE.Group();
+      const mat = new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.85 });
+      const base = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 4.2), new THREE.MeshBasicMaterial({ color: 0x0369a1, transparent: true, opacity: 0.7 }));
+      base.rotation.x = -Math.PI / 2;
+      group.add(base);
+
+      for (let i = -1; i <= 1; i++) {
+        const bar = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.45), mat);
+        bar.rotation.x = -Math.PI / 2;
+        bar.position.set(0, 0.02, i * 1.1);
+        group.add(bar);
+      }
+      return group;
+    }
+
+    /* Detailed HK LEGO NPC Traffic */
+    function createNPCCarMesh(typeIdx) {
+      const group = new THREE.Group();
+      const wheelMat = new THREE.MeshStandardMaterial({ color: LEGO_BLACK, roughness: 0.8 });
+      const glassMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.2 });
+      const wheelGeo = new THREE.CylinderGeometry(0.4, 0.4, 0.3, 12);
+      wheelGeo.rotateZ(Math.PI / 2);
+
+      if (typeIdx === 0) {
+        // HK Double-Decker Bus (Green/Cream or Red/Gold)
+        const lower = createLegoBrick(2.4, 1.35, 6.4, 0xb91c1c, 5, 2);
+        lower.position.y = 0.85;
+        const upper = createLegoBrick(2.35, 1.35, 6.2, 0xfef3c7, 5, 2);
+        upper.position.y = 2.2;
+        const glass = new THREE.Mesh(new THREE.BoxGeometry(2.42, 0.55, 5.4), glassMat);
+        glass.position.y = 2.25;
+        group.add(lower, upper, glass);
+        [[-1.2, 0.4, -2.0], [1.2, 0.4, -2.0], [-1.2, 0.4, 2.0], [1.2, 0.4, 2.0]].forEach(p => {
+          const w = new THREE.Mesh(wheelGeo, wheelMat); w.position.set(...p); group.add(w);
+        });
+      } else if (typeIdx === 1) {
+        // HK Green-Top Public Light Bus (Minibus)
+        const body = createLegoBrick(2.2, 1.1, 4.6, 0xfef9c3, 4, 2);
+        body.position.y = 0.72;
+        const roof = createLegoBrick(2.15, 0.45, 4.2, LEGO_GREEN, 4, 2);
+        roof.position.y = 1.5;
+        const glass = new THREE.Mesh(new THREE.BoxGeometry(2.24, 0.45, 3.6), glassMat);
+        glass.position.y = 1.25;
+        group.add(body, roof, glass);
+        [[-1.12, 0.4, -1.3], [1.12, 0.4, -1.3], [-1.12, 0.4, 1.3], [1.12, 0.4, 1.3]].forEach(p => {
+          const w = new THREE.Mesh(wheelGeo, wheelMat); w.position.set(...p); group.add(w);
+        });
+      } else {
+        // LEGO Sedan
+        const color = [LEGO_BLUE, 0x9333ea, 0xf59e0b, 0x06b6d4][typeIdx % 4];
+        const body = createLegoBrick(2.2, 0.8, 4.2, color, 4, 2);
+        body.position.y = 0.6;
+        const cab = createLegoBrick(1.9, 0.6, 2.0, LEGO_WHITE, 2, 2);
+        cab.position.y = 1.3;
+        group.add(body, cab);
+        [[-1.12, 0.4, -1.2], [1.12, 0.4, -1.2], [-1.12, 0.4, 1.2], [1.12, 0.4, 1.2]].forEach(p => {
+          const w = new THREE.Mesh(wheelGeo, wheelMat); w.position.set(...p); group.add(w);
+        });
+      }
+      return group;
+    }
+
+    function initNPCVehicles() {
+      npcVehicles.forEach(npc => scene.remove(npc.mesh));
+      npcVehicles = [];
+
+      for (let i = 0; i < 4; i++) {
+        const mesh = createNPCCarMesh(i);
+        const lane = i % 3;
+        // Space NPCs well apart so there is always an open lane
+        mesh.position.set(LANES[lane], 0, -90 - i * 48);
+        scene.add(mesh);
+        npcVehicles.push({ mesh, speed: 0.14 + Math.random() * 0.12, lane });
+      }
+    }
+
+    function initNPCPedestrians() {
+      legoPedestrians.forEach(p => scene.remove(p));
+      legoPedestrians = [];
+
+      const shirtColors = [LEGO_BLUE, LEGO_GREEN, 0xec4899, 0xf59e0b, 0x8b5cf6, 0x06b6d4];
+      for (let i = 0; i < 8; i++) {
+        const p = new THREE.Group();
+        const head = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.45, 10), new THREE.MeshStandardMaterial({ color: LEGO_YELLOW }));
+        head.position.y = 1.25;
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.65, 0.35), new THREE.MeshStandardMaterial({ color: shirtColors[i % shirtColors.length] }));
+        body.position.y = 0.72;
+        const legs = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.45, 0.3), new THREE.MeshStandardMaterial({ color: LEGO_BLACK }));
+        legs.position.y = 0.22;
+        p.add(head, body, legs);
+        p.position.set(i % 2 === 0 ? 9.8 : -9.8, 0.4, -15 - i * 28);
+        scene.add(p);
+        legoPedestrians.push(p);
+      }
+    }
+
+    /* Controls & Listeners */
+    function setupControls() {
+      if (window._controlsSetupDone) return;
+      window._controlsSetupDone = true;
+
+      window.addEventListener('keydown', (e) => {
+        const k = e.key.toLowerCase();
+
+        // Global pause shortcut
+        if ((k === 'p' || k === 'escape') && !document.getElementById('hud-container').classList.contains('hidden') && !isQuizOpen && document.getElementById('endgame-modal').classList.contains('hidden')) {
+          togglePause();
+          return;
+        }
+
+        // Quiz keyboard shortcuts (A/B/C/D or 1/2/3/4)
+        if (isQuizOpen && !isQuizLocked) {
+          const map = { 'a': 0, '1': 0, 'b': 1, '2': 1, 'c': 2, '3': 2, 'd': 3, '4': 3 };
+          if (k in map) {
+            const buttons = document.querySelectorAll('#quiz-options button');
+            if (buttons[map[k]]) buttons[map[k]].click();
+            return;
+          }
+        }
+
+        if (k === 'w' || k === 'arrowup') keys.w = true;
+        if (k === 's' || k === 'arrowdown') keys.s = true;
+        if (k === 'a' || k === 'arrowleft') {
+          if (!keys.a) triggerLaneChange(-1);
+          keys.a = true;
+        }
+        if (k === 'd' || k === 'arrowright') {
+          if (!keys.d) triggerLaneChange(1);
+          keys.d = true;
+        }
+        if (k === 'e' || k === ' ') {
+          keys.space = true;
+          handleActionTrigger();
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        const k = e.key.toLowerCase();
+        if (k === 'w' || k === 'arrowup') keys.w = false;
+        if (k === 's' || k === 'arrowdown') keys.s = false;
+        if (k === 'a' || k === 'arrowleft') keys.a = false;
+        if (k === 'd' || k === 'arrowright') keys.d = false;
+        if (k === 'e' || k === ' ') keys.space = false;
+      });
+
+      const bindHoldButton = (id, keyName, onPress) => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        const down = (ev) => {
+          ev.preventDefault();
+          keys[keyName] = true;
+          btn.classList.add('pressed');
+          if (onPress) onPress();
+        };
+        const up = (ev) => {
+          ev.preventDefault();
+          keys[keyName] = false;
+          btn.classList.remove('pressed');
+        };
+        btn.addEventListener('touchstart', down, { passive: false });
+        btn.addEventListener('touchend', up, { passive: false });
+        btn.addEventListener('touchcancel', up, { passive: false });
+        btn.addEventListener('mousedown', down);
+        btn.addEventListener('mouseup', up);
+        btn.addEventListener('mouseleave', up);
+      };
+
+      bindHoldButton('btn-up', 'w');
+      bindHoldButton('btn-down', 's');
+      bindHoldButton('btn-left', 'a', () => triggerLaneChange(-1));
+      bindHoldButton('btn-right', 'd', () => triggerLaneChange(1));
+      bindHoldButton('btn-brake', 's');
+      document.getElementById('btn-action').addEventListener('click', handleActionTrigger);
+    }
+
+    function triggerLaneChange(dir) {
+      if (gamePhase !== 2 || isGamePaused || isQuizOpen || Date.now() < spinOutEndTime) return;
+      const next = currentLaneIndex + dir;
+      if (next >= 0 && next < LANES.length) {
+        currentLaneIndex = next;
+        targetX = LANES[currentLaneIndex];
+        playSwitchLaneSound();
+      }
+    }
+
+    function handleActionTrigger() {
+      initWebAudio();
+      if (gamePhase === 1 && !isGamePaused) {
+        const dist = Math.hypot(playerPos.x - taxiPhysics.x, playerPos.z - taxiPhysics.z);
+        if (dist < 4.8) {
+          transitionToPhase2();
+        }
+      }
+    }
+
+    function onWindowResize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    /* =========================================================================
+       4. GAME LOOP & STATE MANAGEMENT
+       ========================================================================= */
+    function animate() {
+      requestAnimationFrame(animate);
+      worldClock += 0.016;
+
+      if (!isGamePaused) {
+        if (gamePhase === 1) {
+          updatePhase1PlayerLogic();
+        } else if (gamePhase === 2) {
+          updatePhase2TaxiLogic();
+        }
+        updateTrackChunks();
+        updateNPCs();
+        updateAmbientScenery();
+        updateMinimap();
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    function updateAmbientScenery() {
+      if (taxiArrowMarker && gamePhase === 1) {
+        taxiArrowMarker.visible = true;
+        taxiArrowMarker.position.y = 3.5 + Math.sin(worldClock * 5) * 0.35;
+        taxiArrowMarker.rotation.y += 0.04;
+      } else if (taxiArrowMarker) {
+        taxiArrowMarker.visible = false;
+      }
+
+      harborBoats.forEach(b => {
+        b.mesh.position.y = 0.08 + Math.sin(worldClock * 2 + b.phase) * 0.12;
+        b.mesh.rotation.z = Math.sin(worldClock * 1.5 + b.phase) * 0.04;
+      });
+    }
+
+    function updatePhase1PlayerLogic() {
+      const speed = 0.15;
+      let dx = 0, dz = 0;
+      if (keys.w) dz -= speed;
+      if (keys.s) dz += speed;
+      if (keys.a) dx -= speed;
+      if (keys.d) dx += speed;
+
+      const moving = dx !== 0 || dz !== 0;
+
+      playerPos.x = Math.max(-10.5, Math.min(11.0, playerPos.x + dx));
+      playerPos.z = Math.max(-42, Math.min(-10, playerPos.z + dz));
+
+      // Keep minifigure grounded cleanly on sidewalk or road
+      const onSidewalk = Math.abs(playerPos.x) > 8.1;
+      playerPos.y = onSidewalk ? 0.4 : 0.0;
+      playerGroup.position.set(playerPos.x, playerPos.y, playerPos.z);
+
+      if (moving) {
+        walkAnimTime += 0.25;
+        playerLeftLeg.rotation.x = Math.sin(walkAnimTime) * 0.65;
+        playerRightLeg.rotation.x = -Math.sin(walkAnimTime) * 0.65;
+        playerLeftArm.rotation.x = -Math.sin(walkAnimTime) * 0.65;
+        playerRightArm.rotation.x = Math.sin(walkAnimTime) * 0.65;
+
+        const targetRot = Math.atan2(-dx, -dz);
+        playerGroup.rotation.y = targetRot;
+      } else {
+        playerLeftLeg.rotation.x *= 0.8;
+        playerRightLeg.rotation.x *= 0.8;
+        playerLeftArm.rotation.x *= 0.8;
+        playerRightArm.rotation.x *= 0.8;
+      }
+
+      camera.position.set(playerPos.x * 0.6, 5.8, playerPos.z + 12);
+      camera.lookAt(playerPos.x * 0.5, 1.2, playerPos.z - 2);
+
+      const dist = Math.hypot(playerPos.x - taxiPhysics.x, playerPos.z - taxiPhysics.z);
+      const hint = document.getElementById('action-hint');
+      const touchBtnAction = document.getElementById('btn-action');
+
+      if (dist < 4.8) {
+        hint.classList.remove('hidden');
+        touchBtnAction.classList.remove('hidden');
+      } else {
+        hint.classList.add('hidden');
+        touchBtnAction.classList.add('hidden');
+      }
+    }
+
+    function updatePhase2TaxiLogic() {
+      const now = Date.now();
+
+      if (isQuizOpen) {
+        taxiPhysics.speed = 0;
+        document.getElementById('speed-display').textContent = 0;
+        return;
+      }
+
+      // Check Nitro Status
+      if (nitroActive) {
+        if (now > nitroEndTime) {
+          nitroActive = false;
+          document.getElementById('turbo-badge').classList.add('hidden');
+          document.getElementById('nitro-gauge-wrap').classList.add('hidden');
+          document.getElementById('nitro-screen-flash').classList.add('hidden');
+          nitroFlameLeft.visible = false;
+          nitroFlameRight.visible = false;
+          nitroSpeedLines.material.opacity = 0;
+        } else {
+          const rem = Math.max(0, (nitroEndTime - now) / 1000);
+          document.getElementById('nitro-time-left').textContent = rem.toFixed(1) + 's';
+          document.getElementById('nitro-gauge-bar').style.width = ((rem / 5.0) * 100) + '%';
+          nitroSpeedLines.material.opacity = 0.35;
+          nitroFlameLeft.scale.z = 0.85 + Math.random() * 0.45;
+          nitroFlameRight.scale.z = 0.85 + Math.random() * 0.45;
+          emitNitroParticles();
+        }
+      }
+
+      const maxSpd = nitroActive ? 0.75 : 0.46;
+      const accel = nitroActive ? 0.025 : 0.014;
+
+      // Spinout & Penalty Braking Effect
+      if (now < spinOutEndTime) {
+        taxiPhysics.speed *= 0.90;
+        legoTaxiGroup.rotation.y += 0.38;
+        legoTaxiGroup.visible = true;
+      } else {
+        // Blink during post-crash invulnerability
+        if (now < invulnEndTime) {
+          legoTaxiGroup.visible = Math.floor(now / 80) % 2 === 0;
+        } else {
+          legoTaxiGroup.visible = true;
+        }
+
+        if (keys.w) {
+          taxiPhysics.speed = Math.min(maxSpd, taxiPhysics.speed + accel);
+        } else if (keys.s) {
+          taxiPhysics.speed = Math.max(-0.1, taxiPhysics.speed - accel * 1.8);
+        } else if (nitroActive) {
+          taxiPhysics.speed = Math.min(maxSpd, taxiPhysics.speed + accel * 0.8);
+        } else {
+          // Gentle coasting deceleration
+          taxiPhysics.speed *= 0.985;
+        }
+
+        const prevX = taxiPhysics.x;
+        taxiPhysics.x += (targetX - taxiPhysics.x) * 0.17;
+        const latVel = taxiPhysics.x - prevX;
+
+        legoTaxiGroup.rotation.y = (taxiPhysics.x - targetX) * -0.075;
+        taxiPhysics.bodyRoll += (latVel * -0.28 - taxiPhysics.bodyRoll) * 0.2;
+        legoTaxiGroup.rotation.z = taxiPhysics.bodyRoll;
+
+        // Steer front wheels slightly
+        frontWheelHubs.forEach(hub => {
+          hub.rotation.y = (targetX - taxiPhysics.x) * -0.08;
+        });
+      }
+
+      // Spin all wheels proportionally to speed
+      allWheelMeshes.forEach(w => {
+        w.rotation.x -= taxiPhysics.speed * 0.85;
+      });
+
+      // Brake lights glow bright when braking
+      brakeLightMats.forEach(m => {
+        m.emissiveIntensity = keys.s ? 2.0 : 0.45;
+      });
+
+      // Move Forward
+      taxiPhysics.z -= taxiPhysics.speed * 2.25;
+      const suspensionY = Math.abs(taxiPhysics.speed) > 0.05 ? Math.sin(worldClock * 26) * 0.02 : 0;
+      legoTaxiGroup.position.set(taxiPhysics.x, suspensionY, taxiPhysics.z);
+
+      // Update Engine Audio
+      updateEngineSound(taxiPhysics.speed);
+
+      // Speedometer Display
+      const kmh = Math.floor(Math.abs(taxiPhysics.speed) * 185);
+      document.getElementById('speed-display').textContent = kmh;
+
+      // Camera Follow Taxi
+      const targetCamZ = taxiPhysics.z + (nitroActive ? 13.5 : 11.2);
+      const targetCamY = nitroActive ? 5.2 : 4.7;
+      const targetFOV = nitroActive ? 74 : 60;
+
+      camera.fov += (targetFOV - camera.fov) * 0.1;
+      camera.updateProjectionMatrix();
+
+      camera.position.z += (targetCamZ - camera.position.z) * 0.12;
+      camera.position.y += (targetCamY - camera.position.y) * 0.12;
+      camera.position.x += (taxiPhysics.x * 0.35 - camera.position.x) * 0.12;
+      camera.lookAt(taxiPhysics.x * 0.7, 1.1, taxiPhysics.z - 8);
+
+      if (nitroSpeedLines) {
+        nitroSpeedLines.position.set(taxiPhysics.x, 2, taxiPhysics.z);
+      }
+
+      checkCashPickupsCollision();
+      checkBoostPadsCollision();
+    }
+
+    function emitNitroParticles() {
+      for (let p of nitroParticles) {
+        if (!p.mesh.visible) {
+          p.mesh.visible = true;
+          p.mesh.position.set(taxiPhysics.x + (Math.random() - 0.5) * 1.2, 0.5, taxiPhysics.z + 2.4);
+          p.vx = (Math.random() - 0.5) * 0.08;
+          p.vy = Math.random() * 0.08;
+          p.vz = 0.2 + Math.random() * 0.15;
+          p.life = 1.0;
+          break;
+        }
+      }
+
+      nitroParticles.forEach(p => {
+        if (p.mesh.visible) {
+          p.mesh.position.x += p.vx;
+          p.mesh.position.y += p.vy;
+          p.mesh.position.z += p.vz;
+          p.life -= 0.08;
+          if (p.life <= 0) p.mesh.visible = false;
+        }
+      });
+    }
+
+    function checkCashPickupsCollision() {
+      const worldPos = new THREE.Vector3();
+
+      for (let i = 0; i < cashPickups.length; i++) {
+        const item = cashPickups[i];
+        if (!item.active || !item.mesh || !item.mesh.visible) continue;
+
+        item.mesh.getWorldPosition(worldPos);
+        item.mesh.rotation.y += 0.05;
+        item.mesh.position.y = item.baseY + Math.sin(worldClock * 4 + i) * 0.18;
+
+        const dist = Math.hypot(worldPos.x - taxiPhysics.x, worldPos.z - taxiPhysics.z);
+        if (dist < 2.65) {
+          item.active = false;
+          item.mesh.visible = false;
+
+          playCashPickupSound();
+          cashPickedUp++;
+
+          taxiPhysics.speed = 0;
+          showPickupNotification();
+          triggerQuizModal();
+          break;
+        }
+      }
+    }
+
+    function checkBoostPadsCollision() {
+      const worldPos = new THREE.Vector3();
+      for (let i = 0; i < boostPads.length; i++) {
+        const pad = boostPads[i];
+        if (!pad.active || !pad.mesh) continue;
+        pad.mesh.getWorldPosition(worldPos);
+        const dist = Math.hypot(worldPos.x - taxiPhysics.x, worldPos.z - taxiPhysics.z);
+        if (dist < 2.3) {
+          pad.active = false;
+          gameScore += 5.0;
+          updateMeterDisplay(false);
+          spawnFloatingScore('+HK$ 5.00 加速帶!', 'text-cyan-300');
+          taxiPhysics.speed = 0.72;
+          activateNitro(2500);
+          showBriefNotice('boost-notify', 1300);
+          break;
+        }
+      }
+    }
+
+    function spawnFloatingScore(text, colorClass) {
+      const layer = document.getElementById('floating-score-layer');
+      if (!layer) return;
+      layer.innerHTML = `<div class="float-score-anim text-2xl md:text-3xl font-black drop-shadow-[0_3px_3px_rgba(0,0,0,0.9)] ${colorClass || 'text-yellow-300'}">${text}</div>`;
+    }
+
+    function showBriefNotice(id, ms) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove('hidden');
+      clearTimeout(el._hideTimer);
+      el._hideTimer = setTimeout(() => el.classList.add('hidden'), ms);
+    }
+
+    function showPickupNotification() {
+      showBriefNotice('cash-pickup-notify', 1500);
+    }
+
+    function showPenaltyNotification() {
+      showBriefNotice('penalty-notify', 2000);
+    }
+
+    function updateTrackChunks() {
+      const refZ = gamePhase === 1 ? playerPos.z : taxiPhysics.z;
+      chunkPool.forEach(chunk => {
+        if (chunk.position.z > refZ + CHUNK_SIZE) {
+          chunk.position.z -= CHUNK_SIZE * POOL_SIZE;
+          respawnInteractablesForChunk(chunk);
+        }
+      });
+    }
+
+    function updateNPCs() {
+      if (isQuizOpen) return;
+
+      const mainZ = gamePhase === 1 ? playerPos.z : taxiPhysics.z;
+      const now = Date.now();
+
+      npcVehicles.forEach((npc, idx) => {
+        npc.mesh.position.z += npc.speed;
+        if (npc.mesh.position.z > mainZ + 28) {
+          // Ensure NPCs never overlap at identical Z across all 3 lanes
+          npc.mesh.position.z = mainZ - 170 - idx * 35 - Math.random() * 25;
+          npc.lane = Math.floor(Math.random() * 3);
+          npc.mesh.position.x = LANES[npc.lane];
+        }
+
+        if (gamePhase === 2 && now > spinOutEndTime && now > invulnEndTime) {
+          const distX = Math.abs(npc.mesh.position.x - taxiPhysics.x);
+          const distZ = Math.abs(npc.mesh.position.z - taxiPhysics.z);
+          if (distX < 1.9 && distZ < 3.4) {
+            playCrashSound();
+            playSpinoutSound();
+            triggerSpinoutPenalty();
+            showBriefNotice('crash-notify', 1400);
+            spawnFloatingScore('💥 CRASH!', 'text-orange-400');
+          }
+        }
+      });
+    }
+
+    function triggerSpinoutPenalty() {
+      const now = Date.now();
+      spinOutEndTime = now + 1200;
+      invulnEndTime = now + 2200;
+      currentCombo = 0;
+      document.getElementById('combo-display').textContent = '0 題';
+    }
+
+    function updateMinimap() {
+      if (!minimapCtx) return;
+      minimapCtx.clearRect(0, 0, 96, 96);
+
+      const mainZ = gamePhase === 1 ? playerPos.z : taxiPhysics.z;
+      const mainX = gamePhase === 1 ? playerPos.x : taxiPhysics.x;
+
+      // Harbour water left, road center, city right
+      minimapCtx.fillStyle = '#0369a1';
+      minimapCtx.fillRect(0, 0, 22, 96);
+      minimapCtx.fillStyle = '#334155';
+      minimapCtx.fillRect(22, 0, 52, 96);
+      minimapCtx.fillStyle = '#1e293b';
+      minimapCtx.fillRect(74, 0, 22, 96);
+
+      // Cash markers
+      const wp = new THREE.Vector3();
+      minimapCtx.fillStyle = '#4ade80';
+      cashPickups.forEach(c => {
+        if (!c.active || !c.mesh.visible) return;
+        c.mesh.getWorldPosition(wp);
+        const relZ = wp.z - mainZ;
+        if (relZ < 20 && relZ > -110) {
+          const mapY = 76 + (relZ / 110) * 70;
+          const mapX = 48 + (wp.x / 8) * 20;
+          minimapCtx.fillRect(mapX - 2, mapY - 2, 4, 4);
+        }
+      });
+
+      // NPC cars
+      minimapCtx.fillStyle = '#60a5fa';
+      npcVehicles.forEach(npc => {
+        const relZ = npc.mesh.position.z - mainZ;
+        if (relZ < 20 && relZ > -110) {
+          const mapY = 76 + (relZ / 110) * 70;
+          const mapX = 48 + (npc.mesh.position.x / 8) * 20;
+          minimapCtx.fillRect(mapX - 2.5, mapY - 3, 5, 6);
+        }
+      });
+
+      // Player / Taxi dot
+      minimapCtx.fillStyle = '#facc15';
+      minimapCtx.beginPath();
+      minimapCtx.arc(48 + (mainX / 8) * 20, 76, 4.5, 0, Math.PI * 2);
+      minimapCtx.fill();
+    }
+
+    /* =========================================================================
+       5. GAME FLOW & TRANSITIONS
+       ========================================================================= */
+    function fillDemoAccount() {
+      document.getElementById('input-email').value = 'demo@hkbiology.edu.hk';
+      document.getElementById('input-name').value = '維港車神';
+      document.getElementById('email-error').classList.add('hidden');
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('input-email').value.trim();
+      const name = document.getElementById('input-name').value.trim();
+
+      if (!email.includes('@') || !email.toLowerCase().endsWith('.edu.hk')) {
+        document.getElementById('email-error').classList.remove('hidden');
+        return;
+      }
+      document.getElementById('email-error').classList.add('hidden');
+
+      currentStudent = { email, name };
+      document.getElementById('auth-modal').classList.add('hidden');
+      showChapterSelection();
+      initWebAudio();
+    }
+
+    function backToAuthFromChapter() {
+      document.getElementById('chapter-modal').classList.add('hidden');
+      document.getElementById('auth-modal').classList.remove('hidden');
+    }
+
+    function showChapterSelection() {
+      const modal = document.getElementById('chapter-modal');
+      const list = document.getElementById('chapter-list');
+      list.innerHTML = '';
+
+      Object.keys(questionBank).forEach(key => {
+        if (key === '__mistakes__') return;
+        const ch = questionBank[key];
+        if (!ch || !Array.isArray(ch.questions) || ch.questions.length === 0) return;
+        const btn = document.createElement('button');
+        btn.className = 'w-full bg-slate-800 hover:bg-amber-400 text-slate-100 hover:text-slate-900 font-bold py-3.5 px-4 rounded-xl shadow border-2 border-slate-700 hover:border-amber-400 transition text-sm text-left flex justify-between items-center cursor-pointer';
+        btn.innerHTML = `<span>${escapeHtml(ch.title)}</span> <span class="text-xs bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-700 font-mono text-yellow-400">${ch.questions.length} 題</span>`;
+        btn.onclick = () => startGameWithChapter(key);
+        list.appendChild(btn);
+      });
+
+      updateMistakeBadges();
+      modal.classList.remove('hidden');
+    }
+
+    function buildShuffledDeck(chapterKey) {
+      const list = [...questionBank[chapterKey].questions];
+      for (let i = list.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [list[i], list[j]] = [list[j], list[i]];
+      }
+      return list;
+    }
+
+    function resetWorldState() {
+      muteEngineNow();
+      Object.keys(keys).forEach(k => keys[k] = false);
+
+      taxiPhysics = { x: 0.0, z: -25, speed: 0, bodyRoll: 0, bounce: 0 };
+      playerPos = { x: 9.2, y: 0.4, z: -25, rotY: -Math.PI / 2 };
+      currentLaneIndex = 1;
+      targetX = LANES[1];
+
+      if (legoTaxiGroup) {
+        legoTaxiGroup.position.set(taxiPhysics.x, 0, taxiPhysics.z);
+        legoTaxiGroup.rotation.set(0, 0, 0);
+        legoTaxiGroup.visible = true;
+      }
+
+      if (playerGroup) {
+        playerGroup.position.set(playerPos.x, playerPos.y, playerPos.z);
+        playerGroup.rotation.set(0, 0, 0);
+        playerGroup.visible = true;
+      }
+
+      nitroActive = false;
+      spinOutEndTime = 0;
+      invulnEndTime = 0;
+      if (nitroFlameLeft) nitroFlameLeft.visible = false;
+      if (nitroFlameRight) nitroFlameRight.visible = false;
+      if (nitroSpeedLines) nitroSpeedLines.material.opacity = 0;
+
+      document.getElementById('turbo-badge').classList.add('hidden');
+      document.getElementById('nitro-gauge-wrap').classList.add('hidden');
+      document.getElementById('nitro-screen-flash').classList.add('hidden');
+      document.getElementById('controls-tip').classList.add('hidden');
+      document.getElementById('combo-display').textContent = '0 題';
+      document.getElementById('speed-display').textContent = '0';
+      document.getElementById('timer-display').textContent = '01:00';
+
+      document.getElementById('phase-badge').textContent = '階段一：控制 LEGO 小人走到的士旁';
+      document.getElementById('phase-badge').className = 'mt-1 text-[11px] px-2.5 py-1 bg-blue-600/90 rounded-lg text-white inline-block font-semibold shadow-md';
+
+      if (scene) {
+        initChunkPool();
+        initNPCVehicles();
+        initNPCPedestrians();
+      }
+    }
+
+    function startGameWithChapter(key) {
+      selectedChapterKey = key;
+      questionDeck = buildShuffledDeck(key);
+
+      document.getElementById('chapter-modal').classList.add('hidden');
+      document.getElementById('pause-modal').classList.add('hidden');
+      document.getElementById('hud-container').classList.remove('hidden');
+
+      gameScore = 29.00;
+      correctCount = 0;
+      totalAnswered = 0;
+      cashPickedUp = 0;
+      sessionMistakes = [];
+      gameTimer = 60;
+      currentCombo = 0;
+      maxCombo = 0;
+      gamePhase = 1;
+      isGamePaused = false;
+      isQuizOpen = false;
+      isQuizLocked = false;
+
+      resetWorldState();
+      updateMeterDisplay(false);
+      startTimer();
+      syncBGMState();
+
+      if (!scene) init3DWorld();
+    }
+
+    function transitionToPhase2() {
+      gamePhase = 2;
+      playerGroup.visible = false;
+      document.getElementById('action-hint').classList.add('hidden');
+      document.getElementById('btn-action').classList.add('hidden');
+      document.getElementById('phase-badge').textContent = '階段二：積木軌道跳表競速 (A/D 換線)';
+      document.getElementById('phase-badge').className = 'mt-1 text-[11px] px-2.5 py-1 bg-amber-500 rounded-lg text-black inline-block font-bold shadow-md animate-pulse';
+
+      // Give initial kick of speed + controls hint
+      taxiPhysics.speed = 0.25;
+      showBriefNotice('controls-tip', 4500);
+      playSuccessSound();
+      unmuteAfterQuiz();
+    }
+
+    function togglePause() {
+      if (isQuizOpen) return;
+      isGamePaused = !isGamePaused;
+      const modal = document.getElementById('pause-modal');
+      if (isGamePaused) {
+        modal.classList.remove('hidden');
+        muteEngineNow();
+        syncBGMState();
+      } else {
+        modal.classList.add('hidden');
+        unmuteAfterQuiz();
+      }
+    }
+
+    function restartFromPause() {
+      document.getElementById('pause-modal').classList.add('hidden');
+      startGameWithChapter(selectedChapterKey);
+    }
+
+    function quitToMenuFromPause() {
+      if (timerInterval) clearInterval(timerInterval);
+      document.getElementById('pause-modal').classList.add('hidden');
+      document.getElementById('hud-container').classList.add('hidden');
+      document.getElementById('auth-modal').classList.remove('hidden');
+      isGamePaused = false;
+      muteEngineNow();
+      syncBGMState();
+      renderLeaderboard();
+    }
+
+    function startTimer() {
+      if (timerInterval) clearInterval(timerInterval);
+
+      timerInterval = setInterval(() => {
+        if (isGamePaused || isQuizOpen) return;
+        gameTimer--;
+        const mins = String(Math.floor(gameTimer / 60)).padStart(2, '0');
+        const secs = String(gameTimer % 60).padStart(2, '0');
+        const tDisp = document.getElementById('timer-display');
+        tDisp.textContent = `${mins}:${secs}`;
+
+        if (gameTimer <= 10) {
+          tDisp.classList.remove('text-amber-400');
+          tDisp.classList.add('text-red-500', 'animate-pulse');
+        } else {
+          tDisp.classList.add('text-amber-400');
+          tDisp.classList.remove('text-red-500', 'animate-pulse');
+        }
+
+        if (gameTimer <= 0) {
+          clearInterval(timerInterval);
+          triggerEndGame();
+        }
+      }, 1000);
+    }
+
+    function updateMeterDisplay(isPenalty = false) {
+      const disp = document.getElementById('meter-display');
+      disp.textContent = `HK$ ${gameScore.toFixed(2)}`;
+      disp.classList.remove('meter-anim', 'meter-penalty-anim');
+      void disp.offsetWidth;
+      disp.classList.add(isPenalty ? 'meter-penalty-anim' : 'meter-anim');
+    }
+
+    /* =========================================================================
+       6. QUIZ SYSTEM & PENALTY MECHANICS
+       ========================================================================= */
+    function getNextQuestion() {
+      if (questionDeck.length === 0) {
+        questionDeck = buildShuffledDeck(selectedChapterKey);
+      }
+      return questionDeck.pop();
+    }
+
+    function triggerQuizModal() {
+      muteForQuiz();
+      isQuizLocked = false;
+      clearTimeout(quizAutoCloseTimer);
+
+      const chapter = questionBank[selectedChapterKey];
+      const q = getNextQuestion();
+
+      document.getElementById('quiz-chapter-title').textContent = `💵 ${chapter.title}`;
+      document.getElementById('quiz-reward-badge').textContent = `獎勵：+HK$ ${q.reward} + NITRO`;
+      document.getElementById('quiz-question').textContent = q.question;
+
+      const feedbackEl = document.getElementById('quiz-feedback');
+      feedbackEl.classList.add('hidden');
+      feedbackEl.innerHTML = '';
+
+      const optsContainer = document.getElementById('quiz-options');
+      optsContainer.innerHTML = '';
+
+      q.options.forEach((optText, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'w-full text-left bg-slate-800 hover:bg-yellow-400 text-slate-100 hover:text-black font-bold py-3 px-4 rounded-2xl border-2 border-slate-700 hover:border-yellow-400 transition text-sm flex items-center gap-3 cursor-pointer';
+        btn.innerHTML = `<span class="w-7 h-7 shrink-0 rounded-full bg-slate-900 text-yellow-400 flex items-center justify-center text-xs font-black border border-slate-700">${['A','B','C','D'][idx]}</span> <span>${optText}</span>`;
+        btn.onclick = () => handleQuizSelection(idx, q, optsContainer);
+        optsContainer.appendChild(btn);
+      });
+
+      document.getElementById('quiz-modal').classList.remove('hidden');
+    }
+
+    function handleQuizSelection(selectedIdx, q, optsContainer) {
+      if (isQuizLocked) return;
+      isQuizLocked = true;
+
+      const isCorrect = selectedIdx === q.answer;
+      const buttons = optsContainer.querySelectorAll('button');
+      buttons.forEach((btn, idx) => {
+        btn.disabled = true;
+        btn.classList.remove('hover:bg-yellow-400', 'hover:text-black', 'hover:border-yellow-400');
+        if (idx === q.answer) {
+          btn.className = 'w-full text-left bg-green-600 text-white font-bold py-3 px-4 rounded-2xl border-2 border-green-300 text-sm flex items-center gap-3';
+        } else if (idx === selectedIdx && !isCorrect) {
+          btn.className = 'w-full text-left bg-red-700 text-white font-bold py-3 px-4 rounded-2xl border-2 border-red-400 text-sm flex items-center gap-3';
+        } else {
+          btn.className = 'w-full text-left bg-slate-900/60 text-slate-500 font-bold py-3 px-4 rounded-2xl border-2 border-slate-800 text-sm flex items-center gap-3';
+        }
+      });
+
+      totalAnswered++;
+      const feedbackEl = document.getElementById('quiz-feedback');
+      feedbackEl.classList.remove('hidden');
+
+      if (isCorrect) {
+        correctCount++;
+        currentCombo++;
+        if (currentCombo > maxCombo) maxCombo = currentCombo;
+
+        const bonus = currentCombo > 1 ? currentCombo * 5 : 0;
+        const gained = q.reward + bonus;
+        gameScore += gained;
+
+        feedbackEl.className = 'mt-4 p-3.5 rounded-2xl border-2 border-green-400 bg-green-950/90 text-green-200 text-sm';
+        feedbackEl.innerHTML = `<div class="font-black text-green-300 mb-1">✅ 答對了！+HK$ ${gained.toFixed(2)}${bonus > 0 ? ` (含連答獎金 +$${bonus})` : ''} ⚡ 啟動 NITRO！</div><div class="text-xs text-slate-200">${q.explanation || ''}</div>`;
+
+        playSuccessSound();
+        updateMeterDisplay(false);
+        document.getElementById('combo-display').textContent = `${currentCombo} 題`;
+
+        quizAutoCloseTimer = setTimeout(() => finishQuizAndResume(true, gained), 1050);
+      } else {
+        currentCombo = 0;
+        gameScore = Math.max(0, gameScore - PENALTY_AMOUNT);
+
+        feedbackEl.className = 'mt-4 p-3.5 rounded-2xl border-2 border-red-400 bg-red-950/90 text-red-200 text-sm';
+        feedbackEl.innerHTML = `<div class="font-black text-red-300 mb-1">❌ 答錯！正確答案是 [${['A','B','C','D'][q.answer]}] ${escapeHtml(q.options[q.answer])}（扣減 HK$ ${PENALTY_AMOUNT.toFixed(2)}）</div><div class="text-xs text-slate-200">${escapeHtml(q.explanation || '')}</div>`;
+
+        recordMistake(q, selectedIdx);
+        playCrashSound();
+        updateMeterDisplay(true);
+        document.getElementById('combo-display').textContent = '0 題';
+
+        quizAutoCloseTimer = setTimeout(() => finishQuizAndResume(false, 0), 1750);
+      }
+    }
+
+    function finishQuizAndResume(isCorrect, gained) {
+      document.getElementById('quiz-modal').classList.add('hidden');
+      unmuteAfterQuiz();
+
+      if (isCorrect) {
+        taxiPhysics.speed = 0.72;
+        activateNitro(NITRO_DURATION);
+        spawnFloatingScore(`+HK$ ${gained.toFixed(0)} ⚡ NITRO!`, 'text-green-300');
+      } else {
+        playSpinoutSound();
+        triggerSpinoutPenalty();
+        showPenaltyNotification();
+        spawnFloatingScore(`-HK$ ${PENALTY_AMOUNT.toFixed(0)} ⚠️`, 'text-red-400');
+      }
+    }
+
+    function activateNitro(durationMs) {
+      nitroActive = true;
+      nitroEndTime = Date.now() + (durationMs || NITRO_DURATION);
+
+      document.getElementById('turbo-badge').classList.remove('hidden');
+      document.getElementById('nitro-gauge-wrap').classList.remove('hidden');
+      document.getElementById('nitro-screen-flash').classList.remove('hidden');
+
+      nitroFlameLeft.visible = true;
+      nitroFlameRight.visible = true;
+
+      playNitroActivateSound();
+    }
+
+    /* =========================================================================
+       7. END GAME, CONFETTI, BADGES & PERSISTENT LEADERBOARD
+       ========================================================================= */
+    function triggerEndGame() {
+      isGamePaused = true;
+      isQuizOpen = false;
+      clearTimeout(quizAutoCloseTimer);
+      document.getElementById('quiz-modal').classList.add('hidden');
+      document.getElementById('pause-modal').classList.add('hidden');
+      muteForQuiz();
+
+      document.getElementById('hud-container').classList.add('hidden');
+      document.getElementById('endgame-modal').classList.remove('hidden');
+
+      document.getElementById('end-score').textContent = `HK$ ${gameScore.toFixed(2)}`;
+      document.getElementById('end-correct').textContent = correctCount;
+      document.getElementById('end-total').textContent = totalAnswered;
+      const acc = totalAnswered > 0 ? Math.round((correctCount / totalAnswered) * 100) : 0;
+      document.getElementById('end-accuracy').textContent = `${acc}%`;
+
+      document.getElementById('end-name').textContent = currentStudent.name || '學生';
+      document.getElementById('end-chapter').textContent = questionBank[selectedChapterKey].title;
+      const elapsedSecs = 60 - Math.max(0, gameTimer);
+      document.getElementById('end-time').textContent = `${Math.floor(elapsedSecs / 60)}分 ${elapsedSecs % 60}秒`;
+      document.getElementById('end-combo').textContent = `${maxCombo} 題`;
+      document.getElementById('end-cash-picked').textContent = `${cashPickedUp} 張`;
+
+      const starsContainer = document.getElementById('star-rating');
+      starsContainer.innerHTML = '';
+      const starCount = (gameScore >= 180 && acc >= 80) ? 3 : (gameScore >= 90 || acc >= 50) ? 2 : 1;
+      const delayClasses = ['star-pop', 'star-pop-delay-1', 'star-pop-delay-2'];
+      for (let i = 0; i < 3; i++) {
+        const star = document.createElement('span');
+        star.className = `text-4xl ${i < starCount ? 'text-amber-400 ' + delayClasses[i] : 'text-slate-600'}`;
+        star.textContent = '★';
+        starsContainer.appendChild(star);
+      }
+
+      // Rank Badge
+      const badgeEl = document.getElementById('end-badge');
+      let badgeHTML = '';
+      if (gameScore >= 220 && acc >= 80) {
+        badgeHTML = `<span class="inline-block bg-gradient-to-r from-yellow-400 to-amber-500 text-black font-black px-4 py-1.5 rounded-full border-2 border-white shadow-lg text-sm">🏆 S級稱號：維港生物科的士車神</span>`;
+      } else if (gameScore >= 130) {
+        badgeHTML = `<span class="inline-block bg-gradient-to-r from-cyan-400 to-blue-500 text-slate-950 font-black px-4 py-1.5 rounded-full border-2 border-white shadow-lg text-sm">🚕 A級稱號：銅鑼灣狂飆生物王</span>`;
+      } else if (gameScore >= 60) {
+        badgeHTML = `<span class="inline-block bg-gradient-to-r from-green-400 to-emerald-500 text-slate-950 font-black px-4 py-1.5 rounded-full border-2 border-white shadow-lg text-sm">⚡ B級稱號：尖沙咀急先鋒司機</span>`;
+      } else {
+        badgeHTML = `<span class="inline-block bg-slate-800 text-yellow-300 font-bold px-4 py-1.5 rounded-full border-2 border-slate-600 text-sm">📚 C級稱號：見習生物科的士學徒</span>`;
+      }
+      badgeEl.innerHTML = badgeHTML;
+
+      spawnEndgameConfetti();
+      playEndgameFanfare();
+      updateMistakeBadges();
+      saveLocalLeaderboardEntry();
+      submitScoreToGAS();
+    }
+
+    /* =========================================================================
+       7.5 MISTAKE NOTEBOOK (錯題簿系統)
+       ========================================================================= */
+    function loadMistakeNotebook() {
+      try {
+        const raw = localStorage.getItem(MISTAKE_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) {
+        console.warn('Mistake notebook read error:', e);
+      }
+      return [];
+    }
+
+    function saveMistakeNotebook(list) {
+      try {
+        localStorage.setItem(MISTAKE_STORAGE_KEY, JSON.stringify(list));
+      } catch (e) {
+        console.warn('Mistake notebook save error:', e);
+      }
+      updateMistakeBadges();
+    }
+
+    function getMistakeKey(item) {
+      return `${item.id || ''}_${item.question}`;
+    }
+
+    function recordMistake(q, selectedIdx) {
+      const ch = questionBank[selectedChapterKey] || {};
+      const entry = {
+        id: q.id,
+        chapterKey: q.sourceChapterKey || selectedChapterKey,
+        chapterTitle: q.sourceChapterTitle || ch.title || '生物科',
+        question: q.question,
+        options: [...q.options],
+        answer: q.answer,
+        reward: q.reward || 25,
+        explanation: q.explanation || '',
+        lastSelectedIdx: selectedIdx,
+        wrongCount: 1,
+        updatedAt: Date.now()
+      };
+
+      // 1. Add / update in session mistakes
+      const sessIdx = sessionMistakes.findIndex(m => getMistakeKey(m) === getMistakeKey(entry));
+      if (sessIdx >= 0) {
+        sessionMistakes[sessIdx].lastSelectedIdx = selectedIdx;
+        sessionMistakes[sessIdx].wrongCount += 1;
+        sessionMistakes[sessIdx].updatedAt = Date.now();
+      } else {
+        sessionMistakes.push({ ...entry });
+      }
+
+      // 2. Add / update in persistent mistake notebook
+      const all = loadMistakeNotebook();
+      const allIdx = all.findIndex(m => getMistakeKey(m) === getMistakeKey(entry));
+      if (allIdx >= 0) {
+        all[allIdx].lastSelectedIdx = selectedIdx;
+        all[allIdx].wrongCount = (all[allIdx].wrongCount || 1) + 1;
+        all[allIdx].updatedAt = Date.now();
+        all[allIdx].options = [...q.options];
+        all[allIdx].answer = q.answer;
+        all[allIdx].explanation = q.explanation || all[allIdx].explanation;
+      } else {
+        all.unshift(entry);
+      }
+      saveMistakeNotebook(all);
+    }
+
+    function updateMistakeBadges() {
+      const allCount = loadMistakeNotebook().length;
+      const sessCount = sessionMistakes.length;
+
+      const homeBtn = document.getElementById('home-mistakes-btn');
+      if (homeBtn) homeBtn.textContent = `📓 錯題簿 (${allCount})`;
+
+      const chBtn = document.getElementById('chapter-mistakes-btn');
+      if (chBtn) {
+        if (allCount > 0) {
+          chBtn.classList.remove('hidden');
+          chBtn.textContent = `📓 查看我的錯題簿 / 錯題特訓 (${allCount} 題)`;
+        } else {
+          chBtn.classList.add('hidden');
+        }
+      }
+
+      const endBtn = document.getElementById('endgame-mistakes-btn');
+      if (endBtn) {
+        if (sessCount > 0) {
+          endBtn.textContent = `📓 檢視錯題簿（本局錯 ${sessCount} 題 / 累計 ${allCount} 題）`;
+        } else {
+          endBtn.textContent = `✨ 本局零失誤！（查看累計錯題簿：${allCount} 題）`;
+        }
+      }
+    }
+
+    function openMistakesModal(defaultTab) {
+      currentMistakeTab = defaultTab || (sessionMistakes.length > 0 ? 'session' : 'all');
+      renderMistakesModal();
+      document.getElementById('mistakes-modal').classList.remove('hidden');
+    }
+
+    function closeMistakesModal() {
+      document.getElementById('mistakes-modal').classList.add('hidden');
+    }
+
+    function switchMistakeTab(tab) {
+      currentMistakeTab = tab;
+      renderMistakesModal();
+    }
+
+    function removeMistakeByKey(encodedKey) {
+      const key = decodeURIComponent(encodedKey);
+      const filteredAll = loadMistakeNotebook().filter(m => getMistakeKey(m) !== key);
+      saveMistakeNotebook(filteredAll);
+      sessionMistakes = sessionMistakes.filter(m => getMistakeKey(m) !== key);
+      renderMistakesModal();
+    }
+
+    function clearAllMistakes() {
+      const all = loadMistakeNotebook();
+      if (all.length === 0) return;
+      if (confirm('確定要清空全部累計錯題簿紀錄嗎？')) {
+        saveMistakeNotebook([]);
+        sessionMistakes = [];
+        renderMistakesModal();
+      }
+    }
+
+    function startMistakePractice() {
+      const list = currentMistakeTab === 'session' ? sessionMistakes : loadMistakeNotebook();
+      if (!list || list.length === 0) return;
+
+      questionBank['__mistakes__'] = {
+        shortTitle: '錯題特訓',
+        title: '🔥 錯題簿特訓模式',
+        questions: list.map(m => ({
+          id: m.id,
+          question: m.question,
+          options: [...m.options],
+          answer: m.answer,
+          reward: Math.max(30, m.reward || 30),
+          explanation: m.explanation || '',
+          sourceChapterKey: m.chapterKey,
+          sourceChapterTitle: m.chapterTitle
+        }))
+      };
+
+      closeMistakesModal();
+      document.getElementById('auth-modal').classList.add('hidden');
+      document.getElementById('chapter-modal').classList.add('hidden');
+      document.getElementById('endgame-modal').classList.add('hidden');
+      if (!currentStudent.name) {
+        currentStudent = { email: 'practice@hkbiology.edu.hk', name: '錯題特訓車手' };
+      }
+      initWebAudio();
+      muteEngineNow();
+      unmuteAfterQuiz();
+      startGameWithChapter('__mistakes__');
+    }
+
+    function renderMistakesModal() {
+      const allList = loadMistakeNotebook();
+      const tabSess = document.getElementById('tab-session-mistakes');
+      const tabAll = document.getElementById('tab-all-mistakes');
+      const listEl = document.getElementById('mistakes-list');
+      const practiceBtn = document.getElementById('btn-practice-mistakes');
+
+      tabSess.textContent = `本局錯題 (${sessionMistakes.length})`;
+      tabAll.textContent = `累計錯題簿 (${allList.length})`;
+
+      const activeCls = 'flex-1 py-2 px-3 rounded-xl text-xs font-bold border-2 border-rose-400 bg-rose-600 text-white transition cursor-pointer';
+      const idleCls = 'flex-1 py-2 px-3 rounded-xl text-xs font-bold border-2 border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700 transition cursor-pointer';
+      tabSess.className = currentMistakeTab === 'session' ? activeCls : idleCls;
+      tabAll.className = currentMistakeTab === 'all' ? activeCls : idleCls;
+
+      const items = currentMistakeTab === 'session' ? sessionMistakes : allList;
+
+      if (items.length === 0) {
+        practiceBtn.classList.add('hidden');
+        listEl.innerHTML = `
+          <div class="bg-slate-900/80 border-2 border-slate-800 rounded-2xl p-8 text-center">
+            <div class="text-4xl mb-2">🎉</div>
+            <div class="font-bold text-slate-200 text-sm mb-1">${currentMistakeTab === 'session' ? '本局暫時零錯題！' : '你的累計錯題簿暫時是空的！'}</div>
+            <div class="text-xs text-slate-400">答錯的題目會自動收錄在這裡，方便隨時重溫與開啟特訓。</div>
+          </div>
+        `;
+        return;
+      }
+
+      practiceBtn.classList.remove('hidden');
+      practiceBtn.textContent = `🔥 只溫這 ${items.length} 題出車`;
+
+      const letters = ['A', 'B', 'C', 'D'];
+      listEl.innerHTML = items.map(item => {
+        const keyEncoded = encodeURIComponent(getMistakeKey(item)).replace(/'/g, '%27');
+        const optionsHtml = item.options.map((opt, idx) => {
+          const isAns = idx === item.answer;
+          const isUserWrong = idx === item.lastSelectedIdx && !isAns;
+          let cls = 'bg-slate-900/70 border-slate-800 text-slate-400';
+          let tag = '';
+          if (isAns) {
+            cls = 'bg-green-950/90 border-green-500 text-green-200 font-bold';
+            tag = '<span class="ml-auto text-[10px] bg-green-600 text-white px-2 py-0.5 rounded-full">✅ 正確答案</span>';
+          } else if (isUserWrong) {
+            cls = 'bg-red-950/90 border-red-500 text-red-200';
+            tag = '<span class="ml-auto text-[10px] bg-red-600 text-white px-2 py-0.5 rounded-full">❌ 曾選錯</span>';
+          }
+          return `<div class="px-3 py-2 rounded-xl border text-xs flex items-center gap-2 ${cls}"><span class="font-black">${letters[idx]}.</span><span>${escapeHtml(opt)}</span>${tag}</div>`;
+        }).join('');
+
+        return `
+          <div class="bg-slate-900/90 border-2 border-slate-700 rounded-2xl p-4 space-y-2.5">
+            <div class="flex justify-between items-start gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[10px] bg-slate-800 text-cyan-300 border border-slate-700 px-2 py-0.5 rounded-full font-bold">${escapeHtml(item.chapterTitle || '生物科')}</span>
+                <span class="text-[10px] bg-rose-900/80 text-rose-200 border border-rose-500/60 px-2 py-0.5 rounded-full font-bold">錯 ${item.wrongCount || 1} 次</span>
+              </div>
+              <button onclick="removeMistakeByKey('${keyEncoded}')" class="text-[11px] bg-emerald-800/80 hover:bg-emerald-600 text-emerald-100 border border-emerald-500/60 px-2.5 py-1 rounded-lg font-bold transition cursor-pointer shrink-0">✓ 已掌握</button>
+            </div>
+            <div class="text-sm font-bold text-slate-100 leading-relaxed">${escapeHtml(item.question)}</div>
+            <div class="space-y-1.5">${optionsHtml}</div>
+            ${item.explanation ? `<div class="bg-amber-950/50 border border-amber-500/40 rounded-xl p-2.5 text-xs text-amber-100 leading-relaxed"><span class="font-bold text-amber-300">💡 解析：</span>${escapeHtml(item.explanation)}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function spawnEndgameConfetti() {
+      const container = document.getElementById('confetti-container');
+      container.innerHTML = '';
+      const colors = ['#facc15', '#ef4444', '#38bdf8', '#4ade80', '#ec4899', '#ffffff'];
+      for (let i = 0; i < 36; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        piece.style.left = Math.random() * 100 + '%';
+        piece.style.top = (-10 - Math.random() * 30) + 'px';
+        piece.style.backgroundColor = colors[i % colors.length];
+        piece.style.animationDelay = (Math.random() * 1.1) + 's';
+        piece.style.transform = `rotate(${Math.random() * 360}deg)`;
+        container.appendChild(piece);
+      }
+    }
+
+    function getSeedLeaderboard() {
+      return [
+        { name: "陳大文", chapter: "細胞與生命", score: 265.00 },
+        { name: "李小玲", chapter: "酶與代謝", score: 225.00 },
+        { name: "張志豪", chapter: "呼吸與光合", score: 190.00 },
+        { name: "黃宇軒", chapter: "細胞運輸與營養", score: 155.00 },
+        { name: "周美琪", chapter: "協調與平衡", score: 115.00 }
+      ];
+    }
+
+    function loadLeaderboardData() {
+      try {
+        const raw = localStorage.getItem(LEADERBOARD_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch (e) {
+        console.warn('Leaderboard read error:', e);
+      }
+      return getSeedLeaderboard();
+    }
+
+    function saveLocalLeaderboardEntry() {
+      const list = loadLeaderboardData();
+      const chShort = questionBank[selectedChapterKey].shortTitle;
+      list.push({
+        name: currentStudent.name || '無名車手',
+        email: currentStudent.email || '',
+        chapter: chShort,
+        score: Number(gameScore.toFixed(2)),
+        isCurrentUser: true
+      });
+      list.sort((a, b) => b.score - a.score);
+      const top10 = list.slice(0, 10);
+      try {
+        localStorage.setItem(LEADERBOARD_STORAGE_KEY, JSON.stringify(top10));
+      } catch (e) {
+        console.warn('Leaderboard save error:', e);
+      }
+      renderLeaderboard();
+    }
+
+    function isGasConfigured() {
+      return typeof GAS_WEB_APP_URL === 'string' &&
+        GAS_WEB_APP_URL !== 'YOUR_GAS_URL_HERE' &&
+        GAS_WEB_APP_URL.startsWith('http');
+    }
+
+    function updateSyncStatusUI(mode, text) {
+      const badge = document.getElementById('leaderboard-mode-badge');
+      const chStatus = document.getElementById('chapter-sync-status');
+      if (badge) {
+        if (mode === 'cloud') {
+          badge.className = 'text-xs bg-red-600 text-white px-2 py-0.5 rounded font-mono font-bold animate-pulse';
+          badge.textContent = 'CLOUD LIVE';
+        } else if (mode === 'syncing') {
+          badge.className = 'text-xs bg-amber-500 text-black px-2 py-0.5 rounded font-mono font-bold';
+          badge.textContent = 'SYNCING...';
+        } else {
+          badge.className = 'text-xs bg-slate-700 text-cyan-300 px-2 py-0.5 rounded font-mono font-bold';
+          badge.textContent = 'LOCAL';
+        }
+      }
+      if (chStatus && text) {
+        chStatus.textContent = text;
+      }
+    }
+
+    async function syncFromGoogleSheet() {
+      if (!isGasConfigured()) {
+        updateSyncStatusUI('local', '📚 使用內建離線題庫（即時可玩 · 未設定 GAS 網址）');
+        return;
+      }
+
+      updateSyncStatusUI('syncing', '⏳ 正在從 Google Sheet 同步最新題庫...');
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 5000);
+
+      try {
+        const sep = GAS_WEB_APP_URL.includes('?') ? '&' : '?';
+        const res = await fetch(`${GAS_WEB_APP_URL}${sep}action=all`, {
+          method: 'GET',
+          signal: controller.signal
+        });
+        clearTimeout(timeoutId);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        const data = await res.json();
+        if (data.status !== 'ok') throw new Error(data.message || 'GAS error');
+
+        if (data.questionBank && typeof data.questionBank === 'object') {
+          const merged = JSON.parse(JSON.stringify(defaultQuestionBank));
+          let cloudCount = 0;
+          Object.keys(data.questionBank).forEach(chKey => {
+            const ch = data.questionBank[chKey];
+            if (ch && Array.isArray(ch.questions) && ch.questions.length > 0) {
+              merged[chKey] = ch;
+              cloudCount += ch.questions.length;
+            }
+          });
+          if (cloudCount > 0) {
+            questionBank = merged;
+            updateSyncStatusUI('cloud', `☁️ 已連線 Google Sheet 雲端題庫（載入 ${cloudCount} 題，內建單元自動保留）`);
+            if (!document.getElementById('chapter-modal').classList.contains('hidden')) {
+              showChapterSelection();
+            }
+          } else {
+            updateSyncStatusUI('local', '📚 Google Sheet 暫無有效題目，已使用內建題庫保底');
+          }
+        }
+
+        if (Array.isArray(data.leaderboard) && data.leaderboard.length > 0) {
+          cloudLeaderboard = data.leaderboard;
+          renderLeaderboard();
+        }
+      } catch (err) {
+        clearTimeout(timeoutId);
+        console.warn('GAS sync failed, using fallback:', err);
+        updateSyncStatusUI('local', '📚 雲端連線逾時，已自動切換為內建離線題庫保底');
+      }
+    }
+
+    async function submitScoreToGAS() {
+      if (!isGasConfigured()) {
+        return;
+      }
+
+      try {
+        const res = await fetch(GAS_WEB_APP_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            email: currentStudent.email,
+            name: currentStudent.name,
+            score: Number(gameScore.toFixed(2)),
+            chapter: selectedChapterKey,
+            chapterTitle: questionBank[selectedChapterKey].title,
+            correctCount: correctCount,
+            totalAnswered: totalAnswered,
+            maxCombo: maxCombo
+          })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && Array.isArray(data.leaderboard) && data.leaderboard.length > 0) {
+            cloudLeaderboard = data.leaderboard;
+            renderLeaderboard();
+          }
+        }
+      } catch (err) {
+        console.warn('GAS Submit Error:', err);
+      }
+    }
+
+    function renderLeaderboard() {
+      const body = document.getElementById('leaderboard-body');
+      const source = (Array.isArray(cloudLeaderboard) && cloudLeaderboard.length > 0)
+        ? cloudLeaderboard
+        : loadLeaderboardData();
+      const data = [...source].sort((a, b) => b.score - a.score).slice(0, 10);
+
+      body.innerHTML = data.map((d, idx) => {
+        const rank = idx + 1;
+        const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : rank;
+        const rankColor = rank === 1 ? 'text-yellow-400' : rank === 2 ? 'text-slate-300' : rank === 3 ? 'text-amber-500' : 'text-slate-400';
+        const rowHighlight = (currentStudent.name && d.name === currentStudent.name) ? 'bg-yellow-400/10' : '';
+        return `
+          <tr class="${rowHighlight}">
+            <td class="py-2 font-bold ${rankColor}">${medal}</td>
+            <td class="py-2 font-semibold">${escapeHtml(d.name)}</td>
+            <td class="py-2 text-slate-400 text-[11px]">${escapeHtml(d.chapter || '生物科')}</td>
+            <td class="py-2 text-right font-mono font-bold text-yellow-400">HK$ ${Number(d.score).toFixed(2)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function restartGame() {
+      document.getElementById('endgame-modal').classList.add('hidden');
+      muteEngineNow();
+      unmuteAfterQuiz();
+      startGameWithChapter(selectedChapterKey);
+    }
+
+    function backToMenu() {
+      if (timerInterval) clearInterval(timerInterval);
+      document.getElementById('endgame-modal').classList.add('hidden');
+      document.getElementById('auth-modal').classList.remove('hidden');
+      isGamePaused = false;
+      muteEngineNow();
+      unmuteAfterQuiz();
+      updateMistakeBadges();
+      renderLeaderboard();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderLeaderboard();
+      updateMistakeBadges();
+      syncFromGoogleSheet();
+      initYouTubeBGM();
+    });
+  </script>
+</body>
+</html>
