@@ -333,8 +333,8 @@
 
       <!-- Floating Dynamic Joystick Visual (Hidden until screen is pressed) -->
       <div id="floating-joystick" class="fixed pointer-events-none hidden z-30" style="transform: translate(-50%, -50%);">
-        <div class="w-28 h-28 rounded-full border-2 border-pink-400/85 bg-slate-950/45 backdrop-blur-sm shadow-[0_0_24px_rgba(236,72,153,0.45)] flex items-center justify-center relative">
-          <div class="absolute inset-2 rounded-full border border-white/15"></div>
+        <div class="w-32 h-32 rounded-full border-2 border-pink-400/85 bg-slate-950/45 backdrop-blur-sm shadow-[0_0_24px_rgba(236,72,153,0.45)] flex items-center justify-center relative">
+          <div class="absolute inset-2.5 rounded-full border border-white/15"></div>
           <div id="joystick-knob" class="w-12 h-12 rounded-full bg-gradient-to-br from-yellow-300 via-pink-500 to-purple-600 border-2 border-white shadow-[0_4px_12px_rgba(0,0,0,0.6)] transition-transform duration-75"></div>
         </div>
       </div>
@@ -1285,6 +1285,7 @@
 
     let walkAnimTime = 0;
     let worldClock = 0;
+    let lastFrameTime = 0;
 
     let taxiPhysics = { x: 0.0, z: -25, speed: 0, bodyRoll: 0, bounce: 0 };
     let playerPos = { x: 9.2, y: 0.4, z: -25, rotY: -Math.PI / 2 };
@@ -1879,6 +1880,8 @@
       originX: 0,
       originY: 0,
       steerAnchorX: 0,
+      lastLaneChangeTime: 0,
+      throttle: 0,
       vecX: 0,
       vecY: 0
     };
@@ -1886,6 +1889,7 @@
     function resetFloatingJoystick() {
       joystickState.active = false;
       joystickState.pointerId = null;
+      joystickState.throttle = 0;
       joystickState.vecX = 0;
       joystickState.vecY = 0;
       keys.w = false;
@@ -1952,7 +1956,9 @@
       const zone = document.getElementById('touch-joystick-zone');
       const joyEl = document.getElementById('floating-joystick');
       const knobEl = document.getElementById('joystick-knob');
-      const MAX_R = 44;
+      const MAX_R = 56;
+      const LANE_SWIPE_PX = 44;
+      const LANE_COOLDOWN_MS = 220;
 
       if (zone && joyEl && knobEl) {
         zone.addEventListener('pointerdown', (ev) => {
@@ -1965,7 +1971,7 @@
           ev.preventDefault();
           try { zone.setPointerCapture(ev.pointerId); } catch (_) {}
 
-          const pad = 64;
+          const pad = 70;
           const clampedX = Math.max(pad, Math.min(window.innerWidth - pad, ev.clientX));
           const clampedY = Math.max(pad, Math.min(window.innerHeight - pad, ev.clientY));
 
@@ -1974,6 +1980,7 @@
           joystickState.originX = clampedX;
           joystickState.originY = clampedY;
           joystickState.steerAnchorX = ev.clientX;
+          joystickState.throttle = 0.65;
           joystickState.vecX = 0;
           joystickState.vecY = 0;
 
@@ -1983,7 +1990,6 @@
           joyEl.classList.remove('hidden');
 
           if (gamePhase === 2) {
-            keys.w = true;
             keys.s = false;
           }
         });
@@ -2008,22 +2014,25 @@
           joystickState.vecY = dy / MAX_R;
 
           if (gamePhase === 2) {
-            // 往前／中間即加速，明確往下拉才煞車
-            if (dy > 20) {
-              keys.w = false;
+            // 中間輕觸為舒適巡航 (65%)，往上推全速 (100%)，明顯往下拉煞車
+            if (dy > 24) {
+              joystickState.throttle = 0;
               keys.s = true;
+            } else if (dy < -16) {
+              const pushRatio = Math.min(1, (-dy - 16) / (MAX_R - 16));
+              joystickState.throttle = 0.65 + 0.35 * pushRatio;
+              keys.s = false;
             } else {
-              keys.w = true;
+              joystickState.throttle = 0.65;
               keys.s = false;
             }
 
-            // 橫向拖動超過閾值即切換車道，並重設錨點讓連續滑動可順暢跨兩線
+            // 橫向拖動需達 44px 且配合 220ms 冷卻，避免輕輕一撥連跳兩線
+            const nowMs = Date.now();
             const steerDelta = ev.clientX - joystickState.steerAnchorX;
-            if (steerDelta <= -24) {
-              triggerLaneChange(-1);
-              joystickState.steerAnchorX = ev.clientX;
-            } else if (steerDelta >= 24) {
-              triggerLaneChange(1);
+            if (Math.abs(steerDelta) >= LANE_SWIPE_PX && (nowMs - joystickState.lastLaneChangeTime >= LANE_COOLDOWN_MS)) {
+              triggerLaneChange(steerDelta < 0 ? -1 : 1);
+              joystickState.lastLaneChangeTime = nowMs;
               joystickState.steerAnchorX = ev.clientX;
             }
           }
@@ -2111,28 +2120,33 @@
        ========================================================================= */
     function animate() {
       requestAnimationFrame(animate);
-      worldClock += 0.016;
+      const nowMs = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      const rawDtMs = lastFrameTime ? (nowMs - lastFrameTime) : 16.667;
+      lastFrameTime = nowMs;
+      // 以 60Hz (16.67ms) 為基準標準化 dt，確保 120Hz 手機與 60Hz 電腦速度完全一致
+      const dt = Math.min(2.5, Math.max(0.25, rawDtMs / 16.667));
+      worldClock += 0.016 * dt;
 
       if (!isGamePaused) {
         if (gamePhase === 1) {
-          updatePhase1PlayerLogic();
+          updatePhase1PlayerLogic(dt);
         } else if (gamePhase === 2) {
-          updatePhase2TaxiLogic();
+          updatePhase2TaxiLogic(dt);
         }
         updateTrackChunks();
-        updateNPCs();
-        updateAmbientScenery();
+        updateNPCs(dt);
+        updateAmbientScenery(dt);
         updateMinimap();
       }
 
       renderer.render(scene, camera);
     }
 
-    function updateAmbientScenery() {
+    function updateAmbientScenery(dt) {
       if (taxiArrowMarker && gamePhase === 1) {
         taxiArrowMarker.visible = true;
         taxiArrowMarker.position.y = 3.5 + Math.sin(worldClock * 5) * 0.35;
-        taxiArrowMarker.rotation.y += 0.04;
+        taxiArrowMarker.rotation.y += 0.04 * dt;
       } else if (taxiArrowMarker) {
         taxiArrowMarker.visible = false;
       }
@@ -2143,18 +2157,20 @@
       });
     }
 
-    function updatePhase1PlayerLogic() {
-      const speed = 0.16;
+    function updatePhase1PlayerLogic(dt) {
+      const speed = 0.14 * dt;
       let dx = 0, dz = 0;
       if (keys.w) dz -= speed;
       if (keys.s) dz += speed;
       if (keys.a) dx -= speed;
       if (keys.d) dx += speed;
 
-      // Dynamic Virtual Joystick 360-degree analog support
-      if (joystickState.active && Math.hypot(joystickState.vecX, joystickState.vecY) > 0.16) {
-        dx += joystickState.vecX * speed;
-        dz += joystickState.vecY * speed;
+      // Dynamic Virtual Joystick 360-degree analog support with comfortable deadzone
+      const joyMag = Math.hypot(joystickState.vecX, joystickState.vecY);
+      if (joystickState.active && joyMag > 0.22) {
+        const scaledMag = (joyMag - 0.22) / 0.78;
+        dx += (joystickState.vecX / joyMag) * scaledMag * speed;
+        dz += (joystickState.vecY / joyMag) * scaledMag * speed;
       }
 
       const moving = Math.hypot(dx, dz) > 0.001;
@@ -2168,7 +2184,7 @@
       playerGroup.position.set(playerPos.x, playerPos.y, playerPos.z);
 
       if (moving) {
-        walkAnimTime += 0.25;
+        walkAnimTime += 0.22 * dt;
         playerLeftLeg.rotation.x = Math.sin(walkAnimTime) * 0.65;
         playerRightLeg.rotation.x = -Math.sin(walkAnimTime) * 0.65;
         playerLeftArm.rotation.x = -Math.sin(walkAnimTime) * 0.65;
@@ -2177,14 +2193,16 @@
         const targetRot = Math.atan2(-dx, -dz);
         playerGroup.rotation.y = targetRot;
       } else {
-        playerLeftLeg.rotation.x *= 0.8;
-        playerRightLeg.rotation.x *= 0.8;
-        playerLeftArm.rotation.x *= 0.8;
-        playerRightArm.rotation.x *= 0.8;
+        const decay = Math.pow(0.8, dt);
+        playerLeftLeg.rotation.x *= decay;
+        playerRightLeg.rotation.x *= decay;
+        playerLeftArm.rotation.x *= decay;
+        playerRightArm.rotation.x *= decay;
       }
 
       const camCfg = getResponsiveCameraConfig();
-      camera.fov += (camCfg.baseFOV - camera.fov) * 0.1;
+      const camLerp = 1 - Math.pow(0.9, dt);
+      camera.fov += (camCfg.baseFOV - camera.fov) * camLerp;
       camera.updateProjectionMatrix();
       camera.position.set(playerPos.x * 0.6, 5.8, playerPos.z + camCfg.p1Z);
       camera.lookAt(playerPos.x * 0.5, 1.2, playerPos.z - 2);
@@ -2202,7 +2220,7 @@
       }
     }
 
-    function updatePhase2TaxiLogic() {
+    function updatePhase2TaxiLogic(dt) {
       const now = Date.now();
 
       if (isQuizOpen) {
@@ -2228,17 +2246,17 @@
           nitroSpeedLines.material.opacity = 0.35;
           nitroFlameLeft.scale.z = 0.85 + Math.random() * 0.45;
           nitroFlameRight.scale.z = 0.85 + Math.random() * 0.45;
-          emitNitroParticles();
+          emitNitroParticles(dt);
         }
       }
 
-      const maxSpd = nitroActive ? 0.75 : 0.46;
-      const accel = nitroActive ? 0.025 : 0.014;
+      const maxSpd = nitroActive ? 0.56 : 0.35;
+      const accel = (nitroActive ? 0.02 : 0.011) * dt;
 
       // Spinout & Penalty Braking Effect
       if (now < spinOutEndTime) {
-        taxiPhysics.speed *= 0.90;
-        legoTaxiGroup.rotation.y += 0.38;
+        taxiPhysics.speed *= Math.pow(0.90, dt);
+        legoTaxiGroup.rotation.y += 0.32 * dt;
         legoTaxiGroup.visible = true;
       } else {
         // Blink during post-crash invulnerability
@@ -2248,23 +2266,32 @@
           legoTaxiGroup.visible = true;
         }
 
-        if (keys.w) {
-          taxiPhysics.speed = Math.min(maxSpd, taxiPhysics.speed + accel);
-        } else if (keys.s) {
-          taxiPhysics.speed = Math.max(-0.1, taxiPhysics.speed - accel * 1.8);
+        const effectiveThrottle = keys.w ? 1.0 : (joystickState.active && !keys.s ? joystickState.throttle : 0);
+
+        if (keys.s) {
+          taxiPhysics.speed = Math.max(-0.08, taxiPhysics.speed - accel * 1.8);
         } else if (nitroActive) {
-          taxiPhysics.speed = Math.min(maxSpd, taxiPhysics.speed + accel * 0.8);
+          taxiPhysics.speed = Math.min(maxSpd, taxiPhysics.speed + accel * 0.9);
+        } else if (effectiveThrottle > 0) {
+          const targetSpd = maxSpd * effectiveThrottle;
+          if (taxiPhysics.speed < targetSpd) {
+            taxiPhysics.speed = Math.min(targetSpd, taxiPhysics.speed + accel);
+          } else {
+            taxiPhysics.speed *= Math.pow(0.985, dt);
+          }
         } else {
           // Gentle coasting deceleration
-          taxiPhysics.speed *= 0.985;
+          taxiPhysics.speed *= Math.pow(0.985, dt);
         }
 
         const prevX = taxiPhysics.x;
-        taxiPhysics.x += (targetX - taxiPhysics.x) * 0.17;
-        const latVel = taxiPhysics.x - prevX;
+        const latLerp = 1 - Math.pow(0.87, dt);
+        taxiPhysics.x += (targetX - taxiPhysics.x) * latLerp;
+        const latVel = (taxiPhysics.x - prevX) / dt;
 
         legoTaxiGroup.rotation.y = (taxiPhysics.x - targetX) * -0.075;
-        taxiPhysics.bodyRoll += (latVel * -0.28 - taxiPhysics.bodyRoll) * 0.2;
+        const rollLerp = 1 - Math.pow(0.80, dt);
+        taxiPhysics.bodyRoll += (latVel * -0.25 - taxiPhysics.bodyRoll) * rollLerp;
         legoTaxiGroup.rotation.z = taxiPhysics.bodyRoll;
 
         // Steer front wheels slightly
@@ -2275,7 +2302,7 @@
 
       // Spin all wheels proportionally to speed
       allWheelMeshes.forEach(w => {
-        w.rotation.x -= taxiPhysics.speed * 0.85;
+        w.rotation.x -= taxiPhysics.speed * 0.85 * dt;
       });
 
       // Brake lights glow bright when braking
@@ -2283,8 +2310,8 @@
         m.emissiveIntensity = keys.s ? 2.0 : 0.45;
       });
 
-      // Move Forward
-      taxiPhysics.z -= taxiPhysics.speed * 2.25;
+      // Move Forward (Frame-rate independent)
+      taxiPhysics.z -= taxiPhysics.speed * 2.05 * dt;
       const suspensionY = Math.abs(taxiPhysics.speed) > 0.05 ? Math.sin(worldClock * 26) * 0.02 : 0;
       legoTaxiGroup.position.set(taxiPhysics.x, suspensionY, taxiPhysics.z);
 
@@ -2292,7 +2319,7 @@
       updateEngineSound(taxiPhysics.speed);
 
       // Speedometer Display
-      const kmh = Math.floor(Math.abs(taxiPhysics.speed) * 185);
+      const kmh = Math.floor(Math.abs(taxiPhysics.speed) * 230);
       document.getElementById('speed-display').textContent = kmh;
 
       // Camera Follow Taxi (Adaptive across all aspect ratios)
@@ -2301,23 +2328,24 @@
       const targetCamY = nitroActive ? 5.2 : 4.7;
       const targetFOV = nitroActive ? camCfg.nitroFOV : camCfg.baseFOV;
 
-      camera.fov += (targetFOV - camera.fov) * 0.1;
+      const camLerp = 1 - Math.pow(0.88, dt);
+      camera.fov += (targetFOV - camera.fov) * camLerp;
       camera.updateProjectionMatrix();
 
-      camera.position.z += (targetCamZ - camera.position.z) * 0.12;
-      camera.position.y += (targetCamY - camera.position.y) * 0.12;
-      camera.position.x += (taxiPhysics.x * 0.35 - camera.position.x) * 0.12;
+      camera.position.z += (targetCamZ - camera.position.z) * camLerp;
+      camera.position.y += (targetCamY - camera.position.y) * camLerp;
+      camera.position.x += (taxiPhysics.x * 0.35 - camera.position.x) * camLerp;
       camera.lookAt(taxiPhysics.x * 0.7, 1.1, taxiPhysics.z - 8);
 
       if (nitroSpeedLines) {
         nitroSpeedLines.position.set(taxiPhysics.x, 2, taxiPhysics.z);
       }
 
-      checkCashPickupsCollision();
+      checkCashPickupsCollision(dt);
       checkBoostPadsCollision();
     }
 
-    function emitNitroParticles() {
+    function emitNitroParticles(dt) {
       for (let p of nitroParticles) {
         if (!p.mesh.visible) {
           p.mesh.visible = true;
@@ -2332,16 +2360,16 @@
 
       nitroParticles.forEach(p => {
         if (p.mesh.visible) {
-          p.mesh.position.x += p.vx;
-          p.mesh.position.y += p.vy;
-          p.mesh.position.z += p.vz;
-          p.life -= 0.08;
+          p.mesh.position.x += p.vx * dt;
+          p.mesh.position.y += p.vy * dt;
+          p.mesh.position.z += p.vz * dt;
+          p.life -= 0.08 * dt;
           if (p.life <= 0) p.mesh.visible = false;
         }
       });
     }
 
-    function checkCashPickupsCollision() {
+    function checkCashPickupsCollision(dt) {
       const worldPos = new THREE.Vector3();
 
       for (let i = 0; i < cashPickups.length; i++) {
@@ -2349,7 +2377,7 @@
         if (!item.active || !item.mesh || !item.mesh.visible) continue;
 
         item.mesh.getWorldPosition(worldPos);
-        item.mesh.rotation.y += 0.05;
+        item.mesh.rotation.y += 0.045 * dt;
         item.mesh.position.y = item.baseY + Math.sin(worldClock * 4 + i) * 0.18;
 
         const dist = Math.hypot(worldPos.x - taxiPhysics.x, worldPos.z - taxiPhysics.z);
@@ -2380,7 +2408,7 @@
           gameScore += 5.0;
           updateMeterDisplay(false);
           spawnFloatingScore('+HK$ 5.00 加速帶!', 'text-cyan-300');
-          taxiPhysics.speed = 0.72;
+          taxiPhysics.speed = 0.54;
           activateNitro(2500);
           showBriefNotice('boost-notify', 1300);
           break;
@@ -2420,14 +2448,14 @@
       });
     }
 
-    function updateNPCs() {
+    function updateNPCs(dt) {
       if (isQuizOpen) return;
 
       const mainZ = gamePhase === 1 ? playerPos.z : taxiPhysics.z;
       const now = Date.now();
 
       npcVehicles.forEach((npc, idx) => {
-        npc.mesh.position.z += npc.speed;
+        npc.mesh.position.z += npc.speed * dt;
         if (npc.mesh.position.z > mainZ + 28) {
           // Ensure NPCs never overlap at identical Z across all 3 lanes
           npc.mesh.position.z = mainZ - 170 - idx * 35 - Math.random() * 25;
@@ -2825,7 +2853,7 @@
       unmuteAfterQuiz();
 
       if (isCorrect) {
-        taxiPhysics.speed = 0.72;
+        taxiPhysics.speed = 0.56;
         activateNitro(NITRO_DURATION);
         spawnFloatingScore(`+HK$ ${gained.toFixed(0)} ⚡ NITRO!`, 'text-green-300');
       } else {
