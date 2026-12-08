@@ -698,7 +698,7 @@
     let currentCombo = 0;
     let timerInterval = null;
     let gamePhase = 1;
-    let isGamePaused = false;
+    let isGamePaused = true;
     let isQuizOpen = false;
     let isQuizLocked = false;
     let quizAutoCloseTimer = null;
@@ -788,7 +788,7 @@
       clearTimeout(ytFallbackTimer);
 
       audioEl.src = localMp3Url;
-      audioEl.volume = 0.65;
+      audioEl.volume = 0.24;
 
       const homeBtn = document.getElementById('home-mp3-btn');
       if (homeBtn) homeBtn.textContent = `🎵 已選：${localMp3Name.slice(0, 10)}`;
@@ -940,7 +940,7 @@
           try { ytPlayer.pauseVideo(); } catch (_) {}
         }
         localAudio.muted = isMuted;
-        localAudio.volume = 0.65;
+        localAudio.volume = 0.24;
         if (wantPlay) {
           localAudio.play().catch(() => {});
         } else {
@@ -959,7 +959,7 @@
             ytPlayer.mute();
           } else {
             ytPlayer.unMute();
-            ytPlayer.setVolume(65);
+            ytPlayer.setVolume(24);
           }
 
           if (wantPlay) {
@@ -1019,11 +1019,11 @@
         masterGain.connect(audioCtx.destination);
 
         engineBusGain = audioCtx.createGain();
-        engineBusGain.gain.value = 1.0;
+        engineBusGain.gain.value = 1.15;
         engineBusGain.connect(masterGain);
 
         sfxBusGain = audioCtx.createGain();
-        sfxBusGain.gain.value = 1.0;
+        sfxBusGain.gain.value = 1.5;
         sfxBusGain.connect(masterGain);
 
         bgmBusGain = audioCtx.createGain();
@@ -1068,8 +1068,35 @@
     function muteEngineNow() {
       if (!audioReady) return;
       const now = audioCtx.currentTime;
-      if (engineOscGain) engineOscGain.gain.setValueAtTime(0, now);
-      if (engineBusGain) engineBusGain.gain.setValueAtTime(0, now);
+      if (engineOscGain) {
+        engineOscGain.gain.cancelScheduledValues(now);
+        engineOscGain.gain.setValueAtTime(0, now);
+      }
+    }
+
+    function restoreAudioForGameplay() {
+      initWebAudio();
+      if (!audioReady || !audioCtx) return;
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      const now = audioCtx.currentTime;
+      if (masterGain) {
+        masterGain.gain.cancelScheduledValues(now);
+        masterGain.gain.setValueAtTime(isMuted ? 0 : 1.0, now);
+      }
+      if (sfxBusGain) {
+        sfxBusGain.gain.cancelScheduledValues(now);
+        sfxBusGain.gain.setValueAtTime(1.5, now);
+      }
+      if (engineBusGain) {
+        engineBusGain.gain.cancelScheduledValues(now);
+        engineBusGain.gain.setValueAtTime(1.15, now);
+      }
+      if (bgmBusGain) {
+        bgmBusGain.gain.cancelScheduledValues(now);
+        bgmBusGain.gain.setValueAtTime(1.0, now);
+      }
     }
 
     function muteForQuiz() {
@@ -1088,9 +1115,12 @@
       isQuizOpen = false;
       syncBGMState();
       if (!audioReady) return;
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
       const now = audioCtx.currentTime;
       engineBusGain.gain.cancelScheduledValues(now);
-      engineBusGain.gain.setTargetAtTime(1.0, now, 0.05);
+      engineBusGain.gain.setTargetAtTime(1.15, now, 0.05);
       bgmBusGain.gain.cancelScheduledValues(now);
       bgmBusGain.gain.setTargetAtTime(1.0, now, 0.08);
     }
@@ -1113,7 +1143,7 @@
           f.type = 'lowpass';
           f.frequency.setValueAtTime(450, now);
           f.frequency.exponentialRampToValueAtTime(120, now + 0.15);
-          g.gain.setValueAtTime(0.14, now);
+          g.gain.setValueAtTime(0.08, now);
           g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
           o.connect(f); f.connect(g); g.connect(bgmBusGain);
           o.start(now); o.stop(now + 0.2);
@@ -1126,7 +1156,7 @@
           const s = audioCtx.createBufferSource(); s.buffer = buf;
           const sf = audioCtx.createBiquadFilter(); sf.type = 'highpass'; sf.frequency.value = 1000;
           const sg = audioCtx.createGain();
-          sg.gain.setValueAtTime(0.15, now);
+          sg.gain.setValueAtTime(0.08, now);
           sg.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
           s.connect(sf); sf.connect(sg); sg.connect(bgmBusGain);
           s.start(now);
@@ -1135,7 +1165,7 @@
           const h = audioCtx.createOscillator();
           const hg = audioCtx.createGain();
           h.type = 'square'; h.frequency.value = 6000 + Math.random() * 2000;
-          hg.gain.setValueAtTime(0.03, now);
+          hg.gain.setValueAtTime(0.018, now);
           hg.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
           h.connect(hg); hg.connect(bgmBusGain);
           h.start(now); h.stop(now + 0.05);
@@ -2260,6 +2290,9 @@
           if (ev.pointerType === 'touch') {
             document.body.classList.add('is-touch-device');
           }
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+          }
           if (isGamePaused || isQuizOpen || document.getElementById('hud-container').classList.contains('hidden')) return;
           if (joystickState.active) return;
 
@@ -2889,6 +2922,13 @@
     }
 
     function backToAuthFromChapter() {
+      isGamePaused = true;
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      muteEngineNow();
+      syncBGMState();
       document.getElementById('chapter-modal').classList.add('hidden');
       document.getElementById('auth-modal').classList.remove('hidden');
     }
@@ -2992,9 +3032,11 @@
       isQuizOpen = false;
       isQuizLocked = false;
 
+      lastFrameTime = 0;
       resetWorldState();
       updateMeterDisplay(false);
       startTimer();
+      restoreAudioForGameplay();
       syncBGMState();
 
       if (!scene) init3DWorld();
@@ -3014,6 +3056,7 @@
       // Give initial kick of speed + controls hint
       taxiPhysics.speed = 0.25;
       showBriefNotice('controls-tip', 4500);
+      restoreAudioForGameplay();
       playSuccessSound();
       unmuteAfterQuiz();
     }
@@ -3028,7 +3071,9 @@
         muteEngineNow();
         syncBGMState();
       } else {
+        lastFrameTime = 0;
         modal.classList.add('hidden');
+        restoreAudioForGameplay();
         unmuteAfterQuiz();
       }
     }
@@ -3038,15 +3083,36 @@
       startGameWithChapter(selectedChapterKey);
     }
 
-    function quitToMenuFromPause() {
-      if (timerInterval) clearInterval(timerInterval);
+    function stopGameplayToMenu() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      clearTimeout(quizAutoCloseTimer);
+      isGamePaused = true;
+      isQuizOpen = false;
+      isQuizLocked = false;
+      nitroActive = false;
+      spinOutEndTime = 0;
+      invulnEndTime = 0;
+      lastFrameTime = 0;
+
       document.getElementById('pause-modal').classList.add('hidden');
+      document.getElementById('quiz-modal').classList.add('hidden');
+      document.getElementById('endgame-modal').classList.add('hidden');
       document.getElementById('hud-container').classList.add('hidden');
+      document.getElementById('nitro-screen-flash').classList.add('hidden');
       document.getElementById('auth-modal').classList.remove('hidden');
-      isGamePaused = false;
+
+      resetWorldState();
       muteEngineNow();
       syncBGMState();
+      updateMistakeBadges();
       renderLeaderboard();
+    }
+
+    function quitToMenuFromPause() {
+      stopGameplayToMenu();
     }
 
     function startTimer() {
@@ -3697,20 +3763,12 @@
 
     function restartGame() {
       document.getElementById('endgame-modal').classList.add('hidden');
-      muteEngineNow();
-      unmuteAfterQuiz();
+      restoreAudioForGameplay();
       startGameWithChapter(selectedChapterKey);
     }
 
     function backToMenu() {
-      if (timerInterval) clearInterval(timerInterval);
-      document.getElementById('endgame-modal').classList.add('hidden');
-      document.getElementById('auth-modal').classList.remove('hidden');
-      isGamePaused = false;
-      muteEngineNow();
-      unmuteAfterQuiz();
-      updateMistakeBadges();
-      renderLeaderboard();
+      stopGameplayToMenu();
     }
 
     window.addEventListener('DOMContentLoaded', () => {
