@@ -398,7 +398,7 @@
 
         <div id="boost-notify" class="hidden">
           <div class="bg-cyan-500 text-slate-950 border-4 border-white px-4 sm:px-6 py-1.5 sm:py-2 rounded-full font-black text-xs sm:text-sm shadow-xl animate-pulse flex items-center gap-2">
-            ⚡ 踏中維港加速帶！+HK$ 5.00 衝刺中！
+            ⚡ 踏中加速帶！NITRO 衝刺中！
           </div>
         </div>
 
@@ -714,8 +714,8 @@
 
     let spinOutEndTime = 0;
     let invulnEndTime = 0;
-    const CASH_SPAWN_CHANCE = 0.85;
-    const BOOST_SPAWN_CHANCE = 0.28;
+    const CASH_SPAWN_CHANCE = 0.62;
+    const BOOST_SPAWN_CHANCE = 0.25;
     const PENALTY_AMOUNT = 15.00;
 
     /* =========================================================================
@@ -925,12 +925,14 @@
 
     function shouldPlayBGM() {
       const hud = document.getElementById('hud-container');
-      return Boolean(hud && !hud.classList.contains('hidden') && !isGamePaused && !isQuizOpen);
+      return Boolean(hud && !hud.classList.contains('hidden') && !isGamePaused);
     }
 
     function syncBGMState() {
       const wantPlay = shouldPlayBGM();
       const localAudio = document.getElementById('local-bgm-audio');
+      const mp3Vol = isQuizOpen ? 0.09 : 0.24;
+      const ytVol = isQuizOpen ? 9 : 24;
 
       if (externalTabBgm) {
         setYtWrapVisible(false);
@@ -938,16 +940,16 @@
         return;
       }
 
-      // 1. 若用戶匯入了本機 MP3，最優先播本機 MP3
+      // 1. 若用戶匯入了本機 MP3，最優先播本機 MP3（答題時輕聲續播不中斷）
       if (localMp3Active && localAudio && localMp3Url) {
         setYtWrapVisible(false);
         if (ytPlayerReady && ytPlayer) {
           try { ytPlayer.pauseVideo(); } catch (_) {}
         }
         localAudio.muted = isMuted;
-        localAudio.volume = 0.24;
+        localAudio.volume = mp3Vol;
         if (wantPlay) {
-          localAudio.play().catch(() => {});
+          if (localAudio.paused) localAudio.play().catch(() => {});
         } else {
           localAudio.pause();
         }
@@ -955,7 +957,7 @@
         return;
       }
 
-      // 2. 嘗試播 YouTube 串流《敢愛敢做》
+      // 2. 嘗試播 YouTube 串流《敢愛敢做》（答題時降聲不斷播，避免頻繁停開重緩衝）
       setYtWrapVisible(wantPlay && !ytBgmFailed);
 
       if (ytPlayerReady && ytPlayer && !ytBgmFailed) {
@@ -964,11 +966,14 @@
             ytPlayer.mute();
           } else {
             ytPlayer.unMute();
-            ytPlayer.setVolume(24);
+            ytPlayer.setVolume(ytVol);
           }
 
           if (wantPlay) {
-            ytPlayer.playVideo();
+            const pState = (typeof ytPlayer.getPlayerState === 'function') ? ytPlayer.getPlayerState() : -1;
+            if (pState !== 1) {
+              ytPlayer.playVideo();
+            }
             if (!ytBgmActive && !ytFallbackTimer) {
               ytFallbackTimer = setTimeout(() => {
                 if (!ytBgmActive && shouldPlayBGM() && !localMp3Active) {
@@ -1010,8 +1015,14 @@
 
     function initWebAudio() {
       initYouTubeBGM();
+      if (audioReady && audioCtx && audioCtx.state === 'closed') {
+        audioReady = false;
+        audioCtx = null;
+      }
       if (audioReady) {
-        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        if (audioCtx && audioCtx.state !== 'running') {
+          audioCtx.resume().catch(() => {});
+        }
         syncBGMState();
         return;
       }
@@ -1048,7 +1059,9 @@
         startGTABGM();
         syncBGMState();
 
-        if (audioCtx.state === 'suspended') audioCtx.resume();
+        if (audioCtx.state !== 'running') {
+          audioCtx.resume().catch(() => {});
+        }
       } catch (e) {
         console.warn('Web Audio init failed:', e);
       }
@@ -1058,49 +1071,66 @@
       isMuted = !isMuted;
       const btn = document.getElementById('btn-mute');
       if (btn) btn.textContent = isMuted ? '🔇' : '🔊';
-      if (audioReady && masterGain) {
-        masterGain.gain.setTargetAtTime(isMuted ? 0 : 1.0, audioCtx.currentTime, 0.03);
+      if (audioReady && masterGain && audioCtx) {
+        const now = audioCtx.currentTime;
+        masterGain.gain.cancelScheduledValues(0);
+        masterGain.gain.setTargetAtTime(isMuted ? 0 : 1.0, now, 0.03);
       }
       syncBGMState();
     }
 
     function ensureAudio() {
-      if (!audioReady) return false;
-      if (audioCtx.state === 'suspended') audioCtx.resume();
+      if (!audioReady || (audioCtx && audioCtx.state === 'closed')) {
+        initWebAudio();
+      }
+      if (!audioReady || !audioCtx) return false;
+      if (audioCtx.state !== 'running') {
+        audioCtx.resume().catch(() => {});
+      }
       return !isMuted;
     }
 
     function muteEngineNow() {
-      if (!audioReady) return;
+      if (!audioReady || !audioCtx) return;
       const now = audioCtx.currentTime;
       if (engineOscGain) {
-        engineOscGain.gain.cancelScheduledValues(now);
+        engineOscGain.gain.cancelScheduledValues(0);
         engineOscGain.gain.setValueAtTime(0, now);
+        engineOscGain.gain.value = 0;
       }
     }
 
     function restoreAudioForGameplay() {
       initWebAudio();
       if (!audioReady || !audioCtx) return;
-      if (audioCtx.state === 'suspended') {
+      if (audioCtx.state !== 'running') {
         audioCtx.resume().catch(() => {});
+      }
+      const quizModal = document.getElementById('quiz-modal');
+      if (quizModal && quizModal.classList.contains('hidden')) {
+        isQuizOpen = false;
       }
       const now = audioCtx.currentTime;
       if (masterGain) {
-        masterGain.gain.cancelScheduledValues(now);
-        masterGain.gain.setValueAtTime(isMuted ? 0 : 1.0, now);
+        const mVal = isMuted ? 0 : 1.0;
+        masterGain.gain.cancelScheduledValues(0);
+        masterGain.gain.setValueAtTime(mVal, now);
+        masterGain.gain.value = mVal;
       }
       if (sfxBusGain) {
-        sfxBusGain.gain.cancelScheduledValues(now);
+        sfxBusGain.gain.cancelScheduledValues(0);
         sfxBusGain.gain.setValueAtTime(1.5, now);
+        sfxBusGain.gain.value = 1.5;
       }
       if (engineBusGain) {
-        engineBusGain.gain.cancelScheduledValues(now);
+        engineBusGain.gain.cancelScheduledValues(0);
         engineBusGain.gain.setValueAtTime(1.15, now);
+        engineBusGain.gain.value = 1.15;
       }
       if (bgmBusGain) {
-        bgmBusGain.gain.cancelScheduledValues(now);
+        bgmBusGain.gain.cancelScheduledValues(0);
         bgmBusGain.gain.setValueAtTime(1.0, now);
+        bgmBusGain.gain.value = 1.0;
       }
     }
 
@@ -1108,26 +1138,66 @@
       isQuizOpen = true;
       resetFloatingJoystick();
       syncBGMState();
-      if (!audioReady) return;
+      if (!audioReady || !audioCtx) return;
+      if (audioCtx.state !== 'running') {
+        audioCtx.resume().catch(() => {});
+      }
       const now = audioCtx.currentTime;
-      engineBusGain.gain.cancelScheduledValues(now);
+      engineBusGain.gain.cancelScheduledValues(0);
       engineBusGain.gain.setValueAtTime(0, now);
-      bgmBusGain.gain.cancelScheduledValues(now);
-      bgmBusGain.gain.setTargetAtTime(0, now, 0.02);
+      engineBusGain.gain.value = 0;
+      bgmBusGain.gain.cancelScheduledValues(0);
+      bgmBusGain.gain.setValueAtTime(0.32, now);
+      bgmBusGain.gain.value = 0.32;
+      if (sfxBusGain) {
+        sfxBusGain.gain.cancelScheduledValues(0);
+        sfxBusGain.gain.setValueAtTime(1.5, now);
+        sfxBusGain.gain.value = 1.5;
+      }
+    }
+
+    function muteForEndgame() {
+      resetFloatingJoystick();
+      muteEngineNow();
+      syncBGMState();
+      if (!audioReady || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      if (engineBusGain) {
+        engineBusGain.gain.cancelScheduledValues(0);
+        engineBusGain.gain.setValueAtTime(0, now);
+        engineBusGain.gain.value = 0;
+      }
+      if (bgmBusGain) {
+        bgmBusGain.gain.cancelScheduledValues(0);
+        bgmBusGain.gain.setValueAtTime(0, now);
+        bgmBusGain.gain.value = 0;
+      }
+      if (sfxBusGain) {
+        sfxBusGain.gain.cancelScheduledValues(0);
+        sfxBusGain.gain.setValueAtTime(1.5, now);
+        sfxBusGain.gain.value = 1.5;
+      }
     }
 
     function unmuteAfterQuiz() {
       isQuizOpen = false;
       syncBGMState();
-      if (!audioReady) return;
-      if (audioCtx.state === 'suspended') {
+      if (!audioReady || !audioCtx) return;
+      if (audioCtx.state !== 'running') {
         audioCtx.resume().catch(() => {});
       }
       const now = audioCtx.currentTime;
-      engineBusGain.gain.cancelScheduledValues(now);
-      engineBusGain.gain.setTargetAtTime(1.15, now, 0.05);
-      bgmBusGain.gain.cancelScheduledValues(now);
-      bgmBusGain.gain.setTargetAtTime(1.0, now, 0.08);
+      engineBusGain.gain.cancelScheduledValues(0);
+      engineBusGain.gain.setValueAtTime(1.15, now);
+      engineBusGain.gain.value = 1.15;
+      bgmBusGain.gain.cancelScheduledValues(0);
+      bgmBusGain.gain.setValueAtTime(1.0, now);
+      bgmBusGain.gain.value = 1.0;
+      if (sfxBusGain) {
+        sfxBusGain.gain.cancelScheduledValues(0);
+        sfxBusGain.gain.setValueAtTime(1.5, now);
+        sfxBusGain.gain.value = 1.5;
+      }
     }
 
     function startGTABGM() {
@@ -2780,17 +2850,18 @@
 
     function respawnInteractablesForSegment(seg) {
       if (seg.type === 'fork') {
-        // Both fork branches provide equal revision Cash pickups without category split
-        placeCashPickupInSegment(seg, 56, pickAlternatingLaneIndex(), 'left');
-        placeCashPickupInSegment(seg, 56, pickAlternatingLaneIndex(), 'right');
+        // Equal revision Cash pickup on one chosen fork side (lower overall interruption rate)
+        const side = Math.random() < 0.5 ? 'left' : 'right';
+        placeCashPickupInSegment(seg, 56, pickAlternatingLaneIndex(), side);
         return;
       }
       if (seg.type === 'crossroad') {
-        // Keep approach (0..30) clear; place Cash pickups on outgoing arms (no unexpected Nitro in intersections)
+        // Keep approach (0..30) clear; place Cash on 2 of 3 exit arms at gentle density
+        const arms = ['left', 'straight', 'right'].sort(() => Math.random() - 0.5).slice(0, 2);
         const baseLane = pickAlternatingLaneIndex();
-        placeCashPickupInSegment(seg, 58, baseLane, 'left');
-        placeCashPickupInSegment(seg, 62, (baseLane + 1) % 3, 'straight');
-        placeCashPickupInSegment(seg, 58, (baseLane + 2) % 3, 'right');
+        arms.forEach((arm, idx) => {
+          placeCashPickupInSegment(seg, arm === 'straight' ? 62 : 58, (baseLane + idx) % 3, arm);
+        });
         return;
       }
 
@@ -2981,6 +3052,9 @@
       }
 
       window.addEventListener('keydown', (e) => {
+        if (audioCtx && audioCtx.state !== 'running') {
+          audioCtx.resume().catch(() => {});
+        }
         const k = e.key.toLowerCase();
 
         // When quiz modal is open, disable all keyboard answering/navigation (mouse/touch only)
@@ -3033,7 +3107,7 @@
           if (ev.pointerType === 'touch') {
             document.body.classList.add('is-touch-device');
           }
-          if (audioCtx && audioCtx.state === 'suspended') {
+          if (audioCtx && audioCtx.state !== 'running') {
             audioCtx.resume().catch(() => {});
           }
           if (isGamePaused || isQuizOpen || document.getElementById('hud-container').classList.contains('hidden')) return;
@@ -3603,9 +3677,7 @@
         const dist = Math.hypot(worldPos.x - taxiPhysics.worldX, worldPos.z - taxiPhysics.worldZ);
         if (dist < 2.4) {
           pad.active = false;
-          gameScore += 5.0;
-          updateMeterDisplay(false);
-          spawnFloatingScore('+HK$ 5.00 加速帶!', 'text-cyan-300');
+          spawnFloatingScore('⚡ NITRO 加速!', 'text-cyan-300');
           taxiPhysics.speed = 0.54;
           activateNitro(2500);
           showBriefNotice('boost-notify', 1300);
@@ -4264,7 +4336,7 @@
       clearTimeout(quizAutoCloseTimer);
       document.getElementById('quiz-modal').classList.add('hidden');
       document.getElementById('pause-modal').classList.add('hidden');
-      muteForQuiz();
+      muteForEndgame();
 
       document.getElementById('hud-container').classList.add('hidden');
       document.getElementById('endgame-modal').classList.remove('hidden');
