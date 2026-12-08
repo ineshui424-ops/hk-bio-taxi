@@ -52,34 +52,37 @@
     .gta-logo-en {
       font-family: 'Titan One', 'Rubik', sans-serif;
       color: #ffffff;
-      -webkit-text-stroke: 2.5px #000000;
+      paint-order: stroke fill;
+      -webkit-text-stroke: 4px #090614;
       text-shadow:
-        0 4px 0 #000000,
-        3px 3px 0 #000000,
-        -2px -2px 0 #000000,
-        0 0 22px rgba(236, 72, 153, 0.7);
-      letter-spacing: -0.5px;
-      line-height: 0.95;
+        0 4px 0 #090614,
+        0 0 20px rgba(236, 72, 153, 0.7);
+      letter-spacing: 0.6px;
+      line-height: 1.1;
     }
 
     .arcade-title {
       font-family: 'Noto Sans HK', 'Rubik', 'PingFang HK', sans-serif;
       font-weight: 900;
       color: #ffffff;
-      -webkit-text-stroke: 1.5px #000000;
+      paint-order: stroke fill;
+      -webkit-text-stroke: 3px #090614;
       text-shadow:
-        0 4px 0 #000000,
-        2px 2px 0 #000000,
-        -1px -1px 0 #000000,
-        0 0 18px rgba(236, 72, 153, 0.45);
-      letter-spacing: 0.5px;
+        0 3px 0 #090614,
+        0 0 16px rgba(236, 72, 153, 0.45);
+      letter-spacing: 1px;
+      line-height: 1.3;
     }
 
     .gta-vice-text {
-      background: linear-gradient(90deg, #fde047 0%, #fb7185 50%, #c084fc 100%);
+      display: inline-block;
+      background: linear-gradient(90deg, #fef08a 0%, #fb7185 50%, #e879f9 100%);
       -webkit-background-clip: text;
+      background-clip: text;
       -webkit-text-fill-color: transparent;
-      filter: drop-shadow(0 2px 0 #000000);
+      -webkit-text-stroke: 0;
+      text-shadow: none;
+      filter: drop-shadow(0 2.5px 0 #090614) drop-shadow(0 0 10px rgba(251, 113, 133, 0.55));
     }
 
     .checker-pattern {
@@ -254,11 +257,11 @@
               <span class="bg-black/80 text-pink-300 px-2.5 py-0.5 font-black rounded text-[10px] tracking-widest uppercase border border-pink-400/60">HKDSE BIO EDITION</span>
               <span class="text-[10px] text-yellow-200 font-bold tracking-wider uppercase">🎵 BGM: 敢愛敢做</span>
             </div>
-            <div class="gta-logo-en text-3xl md:text-4xl lowercase mb-1">
+            <div class="gta-logo-en text-2xl sm:text-3xl md:text-4xl lowercase mb-1.5">
               crazy bio taxi
             </div>
-            <h1 class="text-2xl md:text-3xl font-black tracking-tight arcade-title">
-              香港生物科 3D <span class="gta-vice-text">樂高的士</span>
+            <h1 class="text-xl sm:text-2xl font-black arcade-title leading-snug">
+              香港生物科 3D <span class="gta-vice-text whitespace-nowrap ml-0.5">樂高的士</span>
             </h1>
           </div>
 
@@ -383,6 +386,8 @@
 
       <!-- Center Floating Notifications -->
       <div class="relative z-20 flex flex-col items-center gap-2 px-2 text-center pointer-events-none">
+        <div id="branch-guide-pill" class="hidden bg-slate-950/90 border-2 border-cyan-400 text-cyan-200 px-3.5 sm:px-5 py-1.5 rounded-full text-[11px] sm:text-xs font-bold shadow-[0_0_16px_rgba(34,211,238,0.45)] backdrop-blur flex items-center gap-2 max-w-[92vw]"></div>
+
         <div id="floating-score-layer" class="h-9 sm:h-10 flex items-center justify-center"></div>
 
         <div id="cash-pickup-notify" class="hidden">
@@ -477,69 +482,69 @@
           <h3 id="quiz-question" class="text-lg font-bold text-slate-100 mb-5 leading-relaxed">載入中...</h3>
           <div id="quiz-options" class="space-y-2.5"></div>
           <div id="quiz-feedback" class="hidden mt-4 p-3.5 rounded-2xl border-2 text-sm"></div>
-          <div class="mt-3 text-[11px] text-slate-400 text-right font-mono">快捷鍵：按 A / B / C / D 或 1 / 2 / 3 / 4 作答</div>
+          <div class="mt-3 text-[11px] text-slate-400 text-right font-mono">🖱️ 請使用滑鼠或觸控點擊選項作答（作答時已停用鍵盤）</div>
         </div>
       </div>
     </div>
 
     <!-- 5. END GAME RESULTS MODAL -->
-    <div id="endgame-modal" class="pointer-events-auto hidden absolute inset-0 bg-sky-950/90 backdrop-blur-xl flex justify-center items-center p-4 overflow-y-auto z-40">
-      <div class="crazy-panel border-4 border-yellow-400 rounded-3xl max-w-lg w-full p-7 shadow-2xl relative overflow-hidden my-auto">
+    <div id="endgame-modal" class="pointer-events-auto hidden absolute inset-0 bg-sky-950/90 backdrop-blur-xl flex justify-center items-center p-3 sm:p-4 overflow-y-auto z-40">
+      <div class="crazy-panel border-4 border-yellow-400 rounded-3xl max-w-lg w-full p-5 sm:p-7 shadow-2xl relative overflow-y-auto overflow-x-hidden max-h-[92dvh] my-auto">
         <div id="confetti-container" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
         <div class="crazy-panel-inner relative z-10">
-          <div class="text-center mb-5 slide-up">
-            <div class="text-5xl mb-2">🏁</div>
-            <h2 class="text-3xl font-black arcade-title mb-1">任務完成！</h2>
-            <p class="text-sm text-slate-400 font-mono">LEGO TAXI MISSION COMPLETE</p>
+          <div class="text-center mb-4 slide-up">
+            <div class="text-4xl sm:text-5xl mb-1.5 leading-none">🏁</div>
+            <h2 class="text-2xl sm:text-3xl font-black arcade-title leading-snug mb-1">任務完成！</h2>
+            <p class="text-xs sm:text-sm text-slate-400 font-mono tracking-wider leading-normal">LEGO TAXI MISSION COMPLETE</p>
           </div>
-          <div id="star-rating" class="flex justify-center gap-2 mb-5"></div>
-          <div class="bg-gradient-to-br from-slate-900 to-slate-950 border-2 border-amber-400/50 rounded-2xl p-5 mb-4 slide-up-delay-1">
-            <div class="text-center mb-4">
+          <div id="star-rating" class="flex justify-center gap-2 mb-4 leading-none"></div>
+          <div class="bg-gradient-to-br from-slate-900 to-slate-950 border-2 border-amber-400/50 rounded-2xl p-4 sm:p-5 mb-3.5 sm:mb-4 slide-up-delay-1">
+            <div class="text-center mb-3.5 sm:mb-4">
               <div class="text-xs text-amber-400 font-bold uppercase tracking-widest mb-1">跳表車資總額</div>
-              <div id="end-score" class="text-4xl font-black text-amber-400" style="font-family: 'Courier New', monospace; text-shadow: 0 0 10px #facc15;">HK$ 0.00</div>
+              <div id="end-score" class="text-3xl sm:text-4xl font-black text-amber-400 leading-tight tabular-nums" style="font-family: 'Courier New', monospace; text-shadow: 0 0 10px #facc15;">HK$ 0.00</div>
             </div>
-            <div class="grid grid-cols-3 gap-3 text-center">
-              <div class="bg-slate-800/80 rounded-xl p-3 border border-slate-700">
-                <div class="text-2xl font-black text-green-400" id="end-correct">0</div>
-                <div class="text-[10px] text-slate-400 font-bold uppercase">答對題數</div>
+            <div class="grid grid-cols-3 gap-2 sm:gap-3 text-center">
+              <div class="bg-slate-800/80 rounded-xl p-2.5 sm:p-3 border border-slate-700">
+                <div class="text-xl sm:text-2xl font-black text-green-400 leading-tight" id="end-correct">0</div>
+                <div class="text-[11px] text-slate-400 font-bold leading-tight mt-0.5">答對題數</div>
               </div>
-              <div class="bg-slate-800/80 rounded-xl p-3 border border-slate-700">
-                <div class="text-2xl font-black text-blue-400" id="end-total">0</div>
-                <div class="text-[10px] text-slate-400 font-bold uppercase">總答題數</div>
+              <div class="bg-slate-800/80 rounded-xl p-2.5 sm:p-3 border border-slate-700">
+                <div class="text-xl sm:text-2xl font-black text-blue-400 leading-tight" id="end-total">0</div>
+                <div class="text-[11px] text-slate-400 font-bold leading-tight mt-0.5">總答題數</div>
               </div>
-              <div class="bg-slate-800/80 rounded-xl p-3 border border-slate-700">
-                <div class="text-2xl font-black text-purple-400" id="end-accuracy">0%</div>
-                <div class="text-[10px] text-slate-400 font-bold uppercase">答對率</div>
+              <div class="bg-slate-800/80 rounded-xl p-2.5 sm:p-3 border border-slate-700">
+                <div class="text-xl sm:text-2xl font-black text-purple-400 leading-tight" id="end-accuracy">0%</div>
+                <div class="text-[11px] text-slate-400 font-bold leading-tight mt-0.5">答對率</div>
               </div>
             </div>
           </div>
-          <div class="bg-slate-900/80 rounded-2xl p-4 mb-4 space-y-2 text-sm slide-up-delay-2 border border-slate-800">
-            <div class="flex justify-between items-center">
-              <span class="text-slate-400">👤 學生姓名</span>
-              <span id="end-name" class="font-bold text-slate-100">—</span>
+          <div class="bg-slate-900/80 rounded-2xl p-3.5 sm:p-4 mb-3.5 sm:mb-4 space-y-2 text-xs sm:text-sm slide-up-delay-2 border border-slate-800 leading-normal">
+            <div class="flex justify-between items-center gap-3">
+              <span class="text-slate-400 shrink-0">👤 學生姓名</span>
+              <span id="end-name" class="font-bold text-slate-100 truncate text-right">—</span>
             </div>
-            <div class="flex justify-between items-center">
-              <span class="text-slate-400">📘 考核單元</span>
-              <span id="end-chapter" class="font-bold text-slate-100">—</span>
+            <div class="flex justify-between items-center gap-3">
+              <span class="text-slate-400 shrink-0">📘 考核單元</span>
+              <span id="end-chapter" class="font-bold text-slate-100 truncate text-right">—</span>
             </div>
-            <div class="flex justify-between items-center">
-              <span class="text-slate-400">⏱️ 用時</span>
-              <span id="end-time" class="font-bold text-slate-100">—</span>
+            <div class="flex justify-between items-center gap-3">
+              <span class="text-slate-400 shrink-0">⏱️ 用時</span>
+              <span id="end-time" class="font-bold text-slate-100 shrink-0">—</span>
             </div>
-            <div class="flex justify-between items-center">
-              <span class="text-slate-400">🔥 最高連答</span>
-              <span id="end-combo" class="font-bold text-amber-400">—</span>
+            <div class="flex justify-between items-center gap-3">
+              <span class="text-slate-400 shrink-0">🔥 最高連答</span>
+              <span id="end-combo" class="font-bold text-amber-400 shrink-0">—</span>
             </div>
-            <div class="flex justify-between items-center">
-              <span class="text-slate-400">💵 撿到鈔票</span>
-              <span id="end-cash-picked" class="font-bold text-green-400">—</span>
+            <div class="flex justify-between items-center gap-3">
+              <span class="text-slate-400 shrink-0">💵 撿到鈔票</span>
+              <span id="end-cash-picked" class="font-bold text-green-400 shrink-0">—</span>
             </div>
           </div>
-          <div id="end-badge" class="text-center mb-4 slide-up-delay-3"></div>
-          <button id="endgame-mistakes-btn" onclick="openMistakesModal('session')" class="w-full mb-3 bg-rose-900/90 hover:bg-rose-700 text-rose-100 font-bold py-3 px-4 rounded-xl border-2 border-rose-400/80 shadow-lg transition text-sm cursor-pointer slide-up-delay-3">📓 檢視錯題簿（本局 0 題）</button>
-          <div class="flex gap-3 slide-up-delay-4">
-            <button onclick="restartGame()" class="crazy-btn flex-1 py-3.5 rounded-xl text-lg uppercase">🔄 再玩一次</button>
-            <button onclick="backToMenu()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-3.5 rounded-xl shadow-lg transition transform active:scale-95 border-2 border-slate-600 text-sm cursor-pointer">🏠 返回主選單</button>
+          <div id="end-badge" class="text-center mb-3.5 sm:mb-4 slide-up-delay-3 leading-snug"></div>
+          <button id="endgame-mistakes-btn" onclick="openMistakesModal('session')" class="w-full mb-3 bg-rose-900/90 hover:bg-rose-700 text-rose-100 font-bold py-2.5 sm:py-3 px-4 rounded-xl border-2 border-rose-400/80 shadow-lg transition text-xs sm:text-sm cursor-pointer slide-up-delay-3 leading-snug">📓 檢視錯題簿（本局 0 題）</button>
+          <div class="flex flex-col sm:flex-row gap-2.5 sm:gap-3 slide-up-delay-4">
+            <button onclick="restartGame()" class="crazy-btn flex-1 py-3 px-4 rounded-xl text-base sm:text-lg uppercase leading-snug">🔄 再玩一次</button>
+            <button onclick="backToMenu()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-3 px-4 rounded-xl shadow-lg transition transform active:scale-95 border-2 border-slate-600 text-sm sm:text-base cursor-pointer leading-snug">🏠 返回主選單</button>
           </div>
         </div>
       </div>
@@ -1301,6 +1306,7 @@
     const LANES = [-4.0, 0.0, 4.0];
     let currentLaneIndex = 1;
     let targetX = LANES[1];
+    let lastSteerDir = -1;
 
     let npcVehicles = [];
     let legoPedestrians = [];
@@ -1308,22 +1314,32 @@
     let boostPads = [];
     let harborBoats = [];
     let neonSigns = [];
+    let crossCars = [];
     let skyDomeGroup = null;
     let backdropGroup = null;
+    let globalWaterGroup = null;
+    let sunLight = null;
     let taxiUnderglowMat = null;
     let taxiHeadGlows = [];
     let taxiTailGlows = [];
     let sharedAssets = null;
 
     const CHUNK_SIZE = 60;
-    const POOL_SIZE = 6;
-    let chunkPool = [];
+    const TURN_RADIUS = 36;
+    const FORK_RADIUS = 55;
+    const FORK_ANGLE = 0.558505; // 32 degrees
+    const CROSS_INT_R = 10;
+    const SEG_AHEAD_TARGET = 5;
+    let trackSegments = [];
+    let nextSegId = 1;
+    let taxiTrack = { segIndex: 0, s: 25 };
+    let camState = { yaw: 0, x: 0, z: -13.8, initialized: false };
 
     let walkAnimTime = 0;
     let worldClock = 0;
     let lastFrameTime = 0;
 
-    let taxiPhysics = { x: 0.0, z: -25, speed: 0, bodyRoll: 0, bounce: 0 };
+    let taxiPhysics = { x: 0.0, z: -25, worldX: 0.0, worldZ: -25, worldYaw: 0, speed: 0, bodyRoll: 0, bounce: 0 };
     let playerPos = { x: 9.2, y: 0.4, z: -25, rotY: -Math.PI / 2 };
     const keys = { w: false, a: false, s: false, d: false, space: false };
 
@@ -1440,13 +1456,46 @@
       pCtx.fillText('BIO 100', 64, 25);
       const plateTex = new THREE.CanvasTexture(plateC);
 
-      // 5. Shared Wet-Look Road, Water, Palm & Window Materials
+      // 5. Shared Wet-Look Road, Water, Palm, Arrow & Window Materials
       const roadMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.34, metalness: 0.28 });
+      const roadOverlapMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.34, metalness: 0.28, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
       const waterMat = new THREE.MeshStandardMaterial({ color: 0x0c4a6e, roughness: 0.09, metalness: 0.78 });
       const winMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfde047, emissiveIntensity: 0.55 });
       const pinkWinMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, emissive: 0xec4899, emissiveIntensity: 0.45 });
       const palmTrunkMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 });
       const palmLeafMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.55, side: THREE.DoubleSide });
+      const sidewalkMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.48, metalness: 0.08 });
+      const lineMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+      const catEyeMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+      const zebraMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.78 });
+      const curbRedMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.45 });
+      const curbWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45 });
+      const railMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.5, roughness: 0.25 });
+
+      function makeArrowMat(dir) {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 128;
+        const ctx = c.getContext('2d');
+        ctx.clearRect(0, 0, 128, 128);
+        ctx.strokeStyle = dir === 'left' ? '#f472b6' : dir === 'right' ? '#facc15' : '#22d3ee';
+        ctx.fillStyle = ctx.strokeStyle;
+        ctx.lineWidth = 14;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.shadowColor = ctx.strokeStyle;
+        ctx.shadowBlur = 12;
+        if (dir === 'straight') {
+          ctx.beginPath(); ctx.moveTo(64, 108); ctx.lineTo(64, 24); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(36, 52); ctx.lineTo(64, 20); ctx.lineTo(92, 52); ctx.stroke();
+        } else if (dir === 'left') {
+          ctx.beginPath(); ctx.moveTo(84, 110); ctx.lineTo(84, 62); ctx.quadraticCurveTo(84, 38, 42, 38); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(58, 18); ctx.lineTo(30, 38); ctx.lineTo(58, 58); ctx.stroke();
+        } else {
+          ctx.beginPath(); ctx.moveTo(44, 110); ctx.lineTo(44, 62); ctx.quadraticCurveTo(44, 38, 86, 38); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(70, 18); ctx.lineTo(98, 38); ctx.lineTo(70, 58); ctx.stroke();
+        }
+        return new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, opacity: 0.92, depthWrite: false });
+      }
 
       sharedAssets = {
         glowTex,
@@ -1455,13 +1504,56 @@
         taxiRoofTex,
         plateTex,
         roadMat,
+        roadOverlapMat,
         waterMat,
         winMat,
         pinkWinMat,
         palmTrunkMat,
-        palmLeafMat
+        palmLeafMat,
+        sidewalkMat,
+        lineMat,
+        catEyeMat,
+        zebraMat,
+        curbRedMat,
+        curbWhiteMat,
+        railMat,
+        arrowLeftMat: makeArrowMat('left'),
+        arrowStraightMat: makeArrowMat('straight'),
+        arrowRightMat: makeArrowMat('right')
       };
       return sharedAssets;
+    }
+
+    function createGantrySignTexture(panels) {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#090d1f';
+      ctx.fillRect(0, 0, 512, 128);
+      ctx.strokeStyle = '#22d3ee';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(4, 4, 504, 120);
+
+      const n = panels.length;
+      const w = 504 / n;
+      panels.forEach((p, idx) => {
+        const x0 = 4 + idx * w;
+        if (idx > 0) {
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(x0, 12); ctx.lineTo(x0, 116); ctx.stroke();
+        }
+        ctx.fillStyle = p.color || '#22d3ee';
+        ctx.font = 'bold 28px "PingFang HK", "Microsoft JhengHei", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(p.title, x0 + w / 2, 46);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 22px "PingFang HK", "Microsoft JhengHei", sans-serif';
+        ctx.fillText(p.sub, x0 + w / 2, 92);
+      });
+      return new THREE.CanvasTexture(c);
     }
 
     function createGlowSprite(colorHex, size, opacity) {
@@ -1518,18 +1610,19 @@
       const hemi = new THREE.HemisphereLight(0xf472b6, 0x1e1b4b, 0.85);
       scene.add(hemi);
 
-      const sun = new THREE.DirectionalLight(0xffb36b, 1.45);
-      sun.position.set(-55, 65, 35);
-      sun.castShadow = true;
-      sun.shadow.mapSize.width = 1024;
-      sun.shadow.mapSize.height = 1024;
-      sun.shadow.camera.near = 10;
-      sun.shadow.camera.far = 260;
-      sun.shadow.camera.left = -60;
-      sun.shadow.camera.right = 60;
-      sun.shadow.camera.top = 60;
-      sun.shadow.camera.bottom = -60;
-      scene.add(sun);
+      sunLight = new THREE.DirectionalLight(0xffb36b, 1.45);
+      sunLight.position.set(-55, 65, 35);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.width = 1024;
+      sunLight.shadow.mapSize.height = 1024;
+      sunLight.shadow.camera.near = 10;
+      sunLight.shadow.camera.far = 260;
+      sunLight.shadow.camera.left = -65;
+      sunLight.shadow.camera.right = 65;
+      sunLight.shadow.camera.top = 65;
+      sunLight.shadow.camera.bottom = -65;
+      scene.add(sunLight);
+      scene.add(sunLight.target);
 
       const cityRim = new THREE.DirectionalLight(0x38bdf8, 0.45);
       cityRim.position.set(45, 30, -25);
@@ -1556,39 +1649,60 @@
       skyDomeGroup.add(sunGlow);
       scene.add(skyDomeGroup);
 
-      // 2. Distant Harbour Skyline (Lion Rock peaks + HK Island / Bank of China / IFC silhouettes)
+      // 2. Distant Harbour Skyline Ring (Visible around North / East / West turns!)
       backdropGroup = new THREE.Group();
       const ridgeMat = new THREE.MeshStandardMaterial({ color: 0x311042, roughness: 0.95 });
-      for (let i = 0; i < 14; i++) {
-        const peakH = 26 + Math.random() * 34;
-        const peak = new THREE.Mesh(new THREE.ConeGeometry(30 + Math.random() * 14, peakH, 5), ridgeMat);
-        peak.position.set(-155 - Math.random() * 45, peakH / 2 - 4, -320 + i * 52);
-        backdropGroup.add(peak);
-      }
-
       const towerMat = new THREE.MeshStandardMaterial({ color: 0x1e1b4b, roughness: 0.45, metalness: 0.35 });
       const accentPink = new THREE.MeshBasicMaterial({ color: 0xf472b6 });
       const accentCyan = new THREE.MeshBasicMaterial({ color: 0x22d3ee });
 
-      for (let i = 0; i < 11; i++) {
-        const tz = -300 + i * 55;
+      for (let i = 0; i < 20; i++) {
+        const ang = -Math.PI * 0.9 + (i / 19) * Math.PI * 1.8;
+        const dist = 260 + Math.random() * 55;
+        const px = Math.sin(ang) * dist;
+        const pz = -Math.cos(ang) * dist;
+        const peakH = 26 + Math.random() * 34;
+        const peak = new THREE.Mesh(new THREE.ConeGeometry(30 + Math.random() * 14, peakH, 5), ridgeMat);
+        peak.position.set(px, peakH / 2 - 4, pz);
+        backdropGroup.add(peak);
+      }
+
+      for (let i = 0; i < 16; i++) {
+        const ang = -Math.PI * 0.85 + (i / 15) * Math.PI * 1.7;
+        const dist = 225 + (i % 2) * 18;
+        const tx = Math.sin(ang) * dist;
+        const tz = -Math.cos(ang) * dist;
         const th = 42 + Math.floor(Math.random() * 48);
         const tw = 12 + Math.random() * 8;
         const tower = new THREE.Mesh(new THREE.BoxGeometry(tw, th, tw), towerMat);
-        tower.position.set(-132 - (i % 2) * 14, th / 2 - 2, tz);
+        tower.position.set(tx, th / 2 - 2, tz);
         backdropGroup.add(tower);
 
         const strip = new THREE.Mesh(new THREE.BoxGeometry(tw + 0.4, 1.4, tw + 0.4), i % 2 === 0 ? accentCyan : accentPink);
-        strip.position.set(tower.position.x, th - 4, tz);
+        strip.position.set(tx, th - 4, tz);
         backdropGroup.add(strip);
 
         if (i % 3 === 0) {
           const spire = new THREE.Mesh(new THREE.ConeGeometry(1.2, 16, 4), accentCyan);
-          spire.position.set(tower.position.x, th + 6, tz);
+          spire.position.set(tx, th + 6, tz);
           backdropGroup.add(spire);
         }
       }
       scene.add(backdropGroup);
+
+      // 3. Global Victoria Harbour Water Plane (Follows camera seamlessly across turns/forks)
+      globalWaterGroup = new THREE.Group();
+      const ocean = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), assets.waterMat);
+      ocean.rotation.x = -Math.PI / 2;
+      ocean.position.y = -0.55;
+      globalWaterGroup.add(ocean);
+
+      const shimmerMat = new THREE.MeshBasicMaterial({ color: 0xf472b6, transparent: true, opacity: 0.14 });
+      const shimmer = new THREE.Mesh(new THREE.PlaneGeometry(55, 650), shimmerMat);
+      shimmer.rotation.x = -Math.PI / 2;
+      shimmer.position.set(-45, -0.50, -180);
+      globalWaterGroup.add(shimmer);
+      scene.add(globalWaterGroup);
     }
 
     function createLegoBrick(width, height, depth, color, studRows, studCols) {
@@ -1847,23 +1961,190 @@
       scene.add(nitroSpeedLines);
     }
 
-    /* Track Chunks - Placed Ahead of Starting Position */
+    /* Track Segments System (Straight + 90° Turns + Crossroads + Y-Forks) */
+    function getBranchLength(type, branch) {
+      if (type === 'turnLeft' || type === 'turnRight') return (Math.PI / 2) * TURN_RADIUS;
+      if (type === 'crossroad') return (branch === 'left' || branch === 'right') ? (20 + (Math.PI / 2) * CROSS_INT_R + 20) : 60;
+      if (type === 'fork') return 18 + FORK_RADIUS * FORK_ANGLE + 18;
+      return CHUNK_SIZE;
+    }
+
+    function segLocalToWorld(seg, lx, lz, localYaw) {
+      const c = Math.cos(seg.startYaw);
+      const sn = Math.sin(seg.startYaw);
+      return {
+        x: seg.startX + lx * c + lz * sn,
+        z: seg.startZ - lx * sn + lz * c,
+        yaw: seg.startYaw + (localYaw || 0)
+      };
+    }
+
+    function sampleSegmentLocal(seg, s, u, branchOverride) {
+      const branch = branchOverride || seg.chosenBranch || seg.defaultBranch || 'straight';
+      if (seg.type === 'straight') {
+        return { lx: u, lz: -s, localYaw: 0 };
+      }
+      if (seg.type === 'turnRight') {
+        const ang = Math.max(0, Math.min(Math.PI / 2, s / TURN_RADIUS));
+        const r = TURN_RADIUS - u;
+        return { lx: TURN_RADIUS - r * Math.cos(ang), lz: -r * Math.sin(ang), localYaw: -ang };
+      }
+      if (seg.type === 'turnLeft') {
+        const ang = Math.max(0, Math.min(Math.PI / 2, s / TURN_RADIUS));
+        const r = TURN_RADIUS + u;
+        return { lx: -TURN_RADIUS + r * Math.cos(ang), lz: -r * Math.sin(ang), localYaw: ang };
+      }
+      if (seg.type === 'crossroad') {
+        const ARC = (Math.PI / 2) * CROSS_INT_R;
+        if (s <= 20) return { lx: u, lz: -s, localYaw: 0 };
+        if (branch === 'left') {
+          if (s <= 20 + ARC) {
+            const ang = (s - 20) / CROSS_INT_R;
+            const r = CROSS_INT_R + u;
+            return { lx: -CROSS_INT_R + r * Math.cos(ang), lz: -20 - r * Math.sin(ang), localYaw: ang };
+          }
+          const d = s - (20 + ARC);
+          return { lx: -CROSS_INT_R - d, lz: -30 - u, localYaw: Math.PI / 2 };
+        }
+        if (branch === 'right') {
+          if (s <= 20 + ARC) {
+            const ang = (s - 20) / CROSS_INT_R;
+            const r = CROSS_INT_R - u;
+            return { lx: CROSS_INT_R - r * Math.cos(ang), lz: -20 - r * Math.sin(ang), localYaw: -ang };
+          }
+          const d = s - (20 + ARC);
+          return { lx: CROSS_INT_R + d, lz: -30 + u, localYaw: -Math.PI / 2 };
+        }
+        return { lx: u, lz: -s, localYaw: 0 };
+      }
+      if (seg.type === 'fork') {
+        const FORK_ARC = FORK_RADIUS * FORK_ANGLE;
+        if (s <= 18) return { lx: u, lz: -s, localYaw: 0 };
+        const isRight = (branch === 'right');
+        const cF = Math.cos(FORK_ANGLE);
+        const sF = Math.sin(FORK_ANGLE);
+        if (s <= 18 + FORK_ARC) {
+          const ang = (s - 18) / FORK_RADIUS;
+          if (!isRight) {
+            const r = FORK_RADIUS + u;
+            return { lx: -FORK_RADIUS + r * Math.cos(ang), lz: -18 - r * Math.sin(ang), localYaw: ang };
+          } else {
+            const r = FORK_RADIUS - u;
+            return { lx: FORK_RADIUS - r * Math.cos(ang), lz: -18 - r * Math.sin(ang), localYaw: -ang };
+          }
+        }
+        const d = s - (18 + FORK_ARC);
+        if (!isRight) {
+          const bx = -FORK_RADIUS + FORK_RADIUS * cF;
+          const bz = -18 - FORK_RADIUS * sF;
+          return { lx: bx - sF * d + cF * u, lz: bz - cF * d - sF * u, localYaw: FORK_ANGLE };
+        } else {
+          const bx = FORK_RADIUS - FORK_RADIUS * cF;
+          const bz = -18 - FORK_RADIUS * sF;
+          return { lx: bx + sF * d + cF * u, lz: bz - cF * d + sF * u, localYaw: -FORK_ANGLE };
+        }
+      }
+      return { lx: u, lz: -s, localYaw: 0 };
+    }
+
+    function sampleSegmentPose(seg, s, u, branchOverride) {
+      const loc = sampleSegmentLocal(seg, s, u, branchOverride);
+      return segLocalToWorld(seg, loc.lx, loc.lz, loc.localYaw);
+    }
+
+    function getSegmentExitPose(seg, branchOverride) {
+      const b = branchOverride || seg.chosenBranch || seg.defaultBranch || 'straight';
+      const len = getBranchLength(seg.type, b);
+      return sampleSegmentPose(seg, len, 0, b);
+    }
+
+    function chooseNextSegmentType(prevSeg, exitYaw, seqNum) {
+      if (seqNum === 0 || seqNum === 1) return 'straight';
+      if (seqNum === 2) return 'fork';
+      if (seqNum === 3) return 'straight';
+      if (seqNum === 4) return 'crossroad';
+
+      if (prevSeg && (prevSeg.type === 'fork' || prevSeg.type === 'crossroad')) {
+        return 'straight';
+      }
+
+      const yawAbs = Math.abs(exitYaw);
+      // Keep general Northward heading bounded inside [-90°, +90°] so track never loops onto itself
+      if (yawAbs > 0.72) {
+        if (Math.random() < 0.35) return 'straight';
+        return exitYaw > 0 ? 'turnRight' : 'turnLeft';
+      }
+
+      const roll = Math.random();
+      if (yawAbs < 0.14 && roll < 0.25) return 'crossroad';
+      if (roll < 0.48) return 'fork';
+      if (roll < 0.68) return 'turnLeft';
+      if (roll < 0.88) return 'turnRight';
+      return 'straight';
+    }
+
     function initChunkPool() {
-      chunkPool.forEach(c => scene.remove(c));
-      chunkPool = [];
+      trackSegments.forEach(seg => {
+        if (seg.meshGroup) scene.remove(seg.meshGroup);
+      });
+      trackSegments = [];
+      crossCars = [];
       cashPickups = [];
       boostPads = [];
       harborBoats = [];
       neonSigns = [];
+      nextSegId = 1;
+      taxiTrack = { segIndex: 0, s: 25 };
 
-      // Taxi starts at z = -25, drives toward -Z.
-      // Spawn chunks at z = 0, -60, -120, -180, -240, -300
-      for (let i = 0; i < POOL_SIZE; i++) {
-        const zPos = -i * CHUNK_SIZE;
-        const chunk = createRoadChunk(zPos, i === 0);
-        chunkPool.push(chunk);
-        scene.add(chunk);
+      // Segment 0 starts at (0, 0) heading -Z so s=25 is exact (0, -25) for Phase 1
+      let sx = 0, sz = 0, syaw = 0;
+      for (let i = 0; i <= SEG_AHEAD_TARGET; i++) {
+        const prev = i > 0 ? trackSegments[i - 1] : null;
+        const segType = chooseNextSegmentType(prev, syaw, i);
+        const seg = createTrackSegment(segType, sx, sz, syaw, i === 0);
+        trackSegments.push(seg);
+        scene.add(seg.meshGroup);
+        const ex = getSegmentExitPose(seg);
+        sx = ex.x; sz = ex.z; syaw = ex.yaw;
       }
+    }
+
+    function appendNextTrackSegment() {
+      const prev = trackSegments[trackSegments.length - 1];
+      const ex = getSegmentExitPose(prev);
+      const seqNum = nextSegId - 1;
+      const segType = chooseNextSegmentType(prev, ex.yaw, seqNum);
+      const seg = createTrackSegment(segType, ex.x, ex.z, ex.yaw, false);
+      trackSegments.push(seg);
+      scene.add(seg.meshGroup);
+      return seg;
+    }
+
+    function removeSegmentResources(seg) {
+      if (!seg) return;
+      if (seg.meshGroup) scene.remove(seg.meshGroup);
+      cashPickups = cashPickups.filter(c => c.segId !== seg.id);
+      boostPads = boostPads.filter(b => b.segId !== seg.id);
+      crossCars = crossCars.filter(cc => cc.segId !== seg.id);
+    }
+
+    function rebuildUpcomingTrackAfter(segIndex) {
+      // Discard preview segments ahead of segIndex and rebuild cleanly from chosen exit
+      while (trackSegments.length > segIndex + 1) {
+        const discarded = trackSegments.pop();
+        removeSegmentResources(discarded);
+      }
+      while (trackSegments.length - 1 - taxiTrack.segIndex < SEG_AHEAD_TARGET) {
+        appendNextTrackSegment();
+      }
+      // Keep any NPCs that were on discarded segments placed ahead on new branch
+      npcVehicles.forEach((npc, idx) => {
+        if (npc.segIndex > segIndex) {
+          const targetIdx = Math.min(trackSegments.length - 1, taxiTrack.segIndex + 2 + (idx % 3));
+          npc.segIndex = targetIdx;
+          npc.s = Math.max(8, trackSegments[targetIdx].length * (0.35 + Math.random() * 0.55));
+        }
+      });
     }
 
     function createPalmTree() {
@@ -1889,138 +2170,397 @@
       return tree;
     }
 
-    function createRoadChunk(zPos, isStartChunk) {
+    function addStraightRoadSlice(group, zStart, zEnd, opts) {
       const assets = initSharedVisualAssets();
-      const group = new THREE.Group();
-      group.position.z = zPos;
+      const len = zStart - zEnd;
+      const zMid = (zStart + zEnd) / 2;
 
-      // Wet-Look Asphalt Road Surface (Reflects sunset & neon)
-      const road = new THREE.Mesh(new THREE.PlaneGeometry(16, CHUNK_SIZE), assets.roadMat);
+      const road = new THREE.Mesh(new THREE.PlaneGeometry(16, len), opts.overlapMat ? assets.roadOverlapMat : assets.roadMat);
       road.rotation.x = -Math.PI / 2;
+      road.position.set(0, opts.roadY || 0, zMid);
       road.receiveShadow = true;
       group.add(road);
 
-      // Lane Markings + Glowing Cat's-Eye Studs
-      const lineMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
-      const catEyeMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
-      for (let z = -CHUNK_SIZE / 2 + 2; z < CHUNK_SIZE / 2; z += 6) {
+      // Dashed lane markings & cat's-eyes
+      for (let z = zEnd + 2.5; z < zStart - 1.5; z += 6) {
         [-2, 2].forEach(x => {
-          const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 3), lineMat);
+          const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 3), assets.lineMat);
           dash.rotation.x = -Math.PI / 2;
-          dash.position.set(x, 0.02, z);
+          dash.position.set(x, (opts.roadY || 0) + 0.02, z);
           group.add(dash);
 
-          const stud = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.05, 0.18), catEyeMat);
-          stud.position.set(x, 0.025, z + 2.6);
+          const stud = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.05, 0.18), assets.catEyeMat);
+          stud.position.set(x, (opts.roadY || 0) + 0.025, Math.min(zStart - 0.5, z + 2.4));
           group.add(stud);
         });
       }
 
-      // Zebra Crosswalk near start of chunk
-      const zebraMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.75 });
-      for (let zx = -6.5; zx <= 6.5; zx += 1.6) {
-        const stripe = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 3.2), zebraMat);
-        stripe.rotation.x = -Math.PI / 2;
-        stripe.position.set(zx, 0.02, -CHUNK_SIZE / 2 + 4);
-        group.add(stripe);
+      if (opts.zebraZ !== undefined) {
+        for (let zx = -6.5; zx <= 6.5; zx += 1.6) {
+          const stripe = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 3.0), assets.zebraMat);
+          stripe.rotation.x = -Math.PI / 2;
+          stripe.position.set(zx, (opts.roadY || 0) + 0.022, opts.zebraZ);
+          group.add(stripe);
+        }
       }
 
-      // Red/White Curbs
-      [-8.15, 8.15].forEach(x => {
-        for (let z = -CHUNK_SIZE / 2 + 2.5; z < CHUNK_SIZE / 2; z += 5) {
-          const cMat = new THREE.MeshStandardMaterial({ color: (Math.abs(Math.floor(z)) % 2 === 0) ? 0xef4444 : 0xf8fafc, roughness: 0.45 });
-          const curb = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.25, 4.8), cMat);
-          curb.position.set(x, 0.12, z);
+      if (opts.curbs !== false) {
+        [-8.15, 8.15].forEach(x => {
+          for (let z = zEnd + 2.5; z < zStart; z += 5) {
+            const cMat = (Math.abs(Math.floor(z)) % 2 === 0) ? assets.curbRedMat : assets.curbWhiteMat;
+            const curb = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.25, Math.min(4.8, len)), cMat);
+            curb.position.set(x, 0.12, z);
+            group.add(curb);
+          }
+        });
+      }
+
+      if (opts.sidewalks !== false) {
+        [-9.8, 9.8].forEach(x => {
+          const walk = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.42, len), assets.sidewalkMat);
+          walk.position.set(x, 0.2, zMid);
+          walk.receiveShadow = true;
+          group.add(walk);
+        });
+        const railBar = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.12, len), assets.railMat);
+        railBar.position.set(-11.2, 1.05, zMid);
+        group.add(railBar);
+        for (let rz = zEnd + 6; rz < zStart - 3; rz += 15) {
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.85, 0.18), assets.railMat);
+          post.position.set(-11.2, 0.7, rz);
+          group.add(post);
+
+          const lampPole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 4.4, 8), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.5 }));
+          lampPole.position.set(-10.5, 2.4, rz);
+          const lampHead = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 10), new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfacc15, emissiveIntensity: 1.0 }));
+          lampHead.position.set(-10.5, 4.65, rz);
+          const lampGlow = createGlowSprite(0xfb7185, 3.6, 0.55);
+          lampGlow.position.set(-10.5, 4.65, rz);
+          group.add(lampPole, lampHead, lampGlow);
+        }
+      }
+
+      if (opts.palms) {
+        const pL = createPalmTree(); pL.position.set(-10.4, 0.4, zMid - len * 0.2);
+        const pR = createPalmTree(); pR.position.set(10.6, 0.4, zMid + len * 0.2);
+        group.add(pL, pR);
+      }
+
+      if (opts.buildings) {
+        for (let bz = zEnd + 10; bz < zStart - 6; bz += 19) {
+          const h = 13 + Math.floor(Math.random() * 18);
+          const color = [0x1e293b, 0x312e81, 0x4c1d95, 0x831843, 0x0f172a, 0x164e63][Math.floor(Math.random() * 6)];
+          const bldg = createLegoBrick(8.5, h, 13, color, 5, 3);
+          bldg.position.set(16.8, h / 2, bz);
+          group.add(bldg);
+
+          const wMat = (Math.random() > 0.35) ? assets.winMat : assets.pinkWinMat;
+          for (let wy = 3; wy < h - 2; wy += 3.2) {
+            const win = new THREE.Mesh(new THREE.BoxGeometry(0.15, 1.1, 8.5), wMat);
+            win.position.set(12.5, wy, bz);
+            group.add(win);
+          }
+
+          if (Math.random() < 0.85) {
+            const signMat = assets.neonMaterials[Math.floor(Math.random() * assets.neonMaterials.length)];
+            const neon = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1.8, 0.35), signMat);
+            neon.position.set(10.6, 5.4 + Math.random() * 3.5, bz);
+            const signGlow = createGlowSprite(0xf472b6, 5.2, 0.38);
+            signGlow.position.set(10.6, neon.position.y, bz);
+            group.add(neon, signGlow);
+            neonSigns.push(neon);
+          }
+        }
+      }
+    }
+
+    function addCurvedRoadSlice(group, cx, cz, R, thetaStart, thetaLength, isRightCurve, opts) {
+      const assets = initSharedVisualAssets();
+      const segs = Math.max(12, Math.round((thetaLength / (Math.PI / 2)) * 24));
+      const roadY = opts.roadY || 0;
+
+      const road = new THREE.Mesh(
+        new THREE.RingGeometry(R - 8, R + 8, segs, 1, thetaStart, thetaLength),
+        opts.overlapMat ? assets.roadOverlapMat : assets.roadMat
+      );
+      road.rotation.x = -Math.PI / 2;
+      road.position.set(cx, roadY, cz);
+      road.receiveShadow = true;
+      group.add(road);
+
+      // Curved Sidewalks
+      if (opts.sidewalks !== false) {
+        [R - 9.8, R + 9.8].forEach(rSide => {
+          const walk = new THREE.Mesh(
+            new THREE.RingGeometry(rSide - 1.6, rSide + 1.6, segs, 1, thetaStart, thetaLength),
+            assets.sidewalkMat
+          );
+          walk.rotation.x = -Math.PI / 2;
+          walk.position.set(cx, 0.22, cz);
+          group.add(walk);
+        });
+      }
+
+      // Dashed yellow lane dividers + cat's-eye studs along curve
+      const dashCount = Math.max(4, Math.floor((R * thetaLength) / 6));
+      for (let i = 0; i < dashCount; i++) {
+        const a0 = thetaStart + (i + 0.2) * (thetaLength / dashCount);
+        const aLen = (thetaLength / dashCount) * 0.5;
+        [-2, 2].forEach(u => {
+          const rLine = R + u;
+          const dash = new THREE.Mesh(
+            new THREE.RingGeometry(rLine - 0.12, rLine + 0.12, 2, 1, a0, aLen),
+            assets.lineMat
+          );
+          dash.rotation.x = -Math.PI / 2;
+          dash.position.set(cx, roadY + 0.022, cz);
+          group.add(dash);
+
+          const studA = a0 + aLen * 0.5;
+          const stud = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.05, 0.18), assets.catEyeMat);
+          stud.position.set(cx + rLine * Math.cos(studA), roadY + 0.028, cz - rLine * Math.sin(studA));
+          group.add(stud);
+        });
+      }
+
+      // Curved curbs & street lamps & buildings
+      const curbSteps = Math.max(4, Math.floor((R * thetaLength) / 5.5));
+      for (let i = 0; i < curbSteps; i++) {
+        const a = thetaStart + (i + 0.5) * (thetaLength / curbSteps);
+        const cMat = (i % 2 === 0) ? assets.curbRedMat : assets.curbWhiteMat;
+        const sides = opts.curbSides || [-8.15, 8.15];
+        sides.forEach(uEdge => {
+          if (opts.skipInnerUntil && Math.abs(i / curbSteps) < opts.skipInnerUntil) {
+            if ((isRightCurve && uEdge < 0) || (!isRightCurve && uEdge > 0)) return;
+          }
+          const rEdge = R + uEdge;
+          const curb = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.25, 4.4), cMat);
+          curb.position.set(cx + rEdge * Math.cos(a), 0.13, cz - rEdge * Math.sin(a));
+          curb.rotation.y = a;
           group.add(curb);
+        });
+
+        if (i % 3 === 1 && opts.lamps !== false) {
+          const rLamp = isRightCurve ? (R + 10.4) : (R - 10.4);
+          const lx = cx + rLamp * Math.cos(a);
+          const lz = cz - rLamp * Math.sin(a);
+          const lampPole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 4.4, 8), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.5 }));
+          lampPole.position.set(lx, 2.4, lz);
+          const lampHead = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 10), new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfacc15, emissiveIntensity: 1.0 }));
+          lampHead.position.set(lx, 4.65, lz);
+          const lampGlow = createGlowSprite(0xfb7185, 3.6, 0.55);
+          lampGlow.position.set(lx, 4.65, lz);
+          group.add(lampPole, lampHead, lampGlow);
         }
-      });
-
-      // Sidewalks (Promenade on Left, City Pavement on Right)
-      [-9.8, 9.8].forEach(x => {
-        const walk = createLegoBrick(3.2, 0.4, CHUNK_SIZE, 0x64748b, 12, 2);
-        walk.position.set(x, 0.2, 0);
-        group.add(walk);
-      });
-
-      // LEFT SIDE: Reflective Vice City Victoria Harbour + Sea + Boats
-      const water = new THREE.Mesh(new THREE.PlaneGeometry(200, CHUNK_SIZE), assets.waterMat);
-      water.rotation.x = -Math.PI / 2;
-      water.position.set(-111, -0.35, 0);
-      group.add(water);
-
-      // Sunset shimmer streak on water
-      const shimmerMat = new THREE.MeshBasicMaterial({ color: 0xf472b6, transparent: true, opacity: 0.14 });
-      const shimmer = new THREE.Mesh(new THREE.PlaneGeometry(18, CHUNK_SIZE), shimmerMat);
-      shimmer.rotation.x = -Math.PI / 2;
-      shimmer.position.set(-34, -0.32, 0);
-      group.add(shimmer);
-
-      // Harbourfront railing, street lamps with glow halos, & Vice City palm trees
-      const railMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.5, roughness: 0.25 });
-      const railBar = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.12, CHUNK_SIZE), railMat);
-      railBar.position.set(-11.2, 1.05, 0);
-      group.add(railBar);
-      for (let rz = -CHUNK_SIZE / 2 + 5; rz < CHUNK_SIZE / 2; rz += 15) {
-        const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.85, 0.18), railMat);
-        post.position.set(-11.2, 0.7, rz);
-        group.add(post);
-
-        const lampPole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 4.4, 8), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.5 }));
-        lampPole.position.set(-10.5, 2.4, rz);
-        const lampHead = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 10), new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfacc15, emissiveIntensity: 1.0 }));
-        lampHead.position.set(-10.5, 4.65, rz);
-        const lampGlow = createGlowSprite(0xfb7185, 3.6, 0.55);
-        lampGlow.position.set(-10.5, 4.65, rz);
-        group.add(lampPole, lampHead, lampGlow);
       }
 
-      // Tropical Palm Trees along both sides
-      [-10.4, 10.6].forEach((px, sideIdx) => {
-        const palm = createPalmTree();
-        palm.position.set(px, 0.4, -10 + sideIdx * 24);
-        group.add(palm);
-      });
+      if (opts.buildings) {
+        const bCount = 2;
+        for (let bi = 0; bi < bCount; bi++) {
+          const a = thetaStart + ((bi + 0.5) / bCount) * thetaLength;
+          const rB = isRightCurve ? (R - 16.5) : (R + 16.5);
+          const bx = cx + rB * Math.cos(a);
+          const bz = cz - rB * Math.sin(a);
+          const h = 14 + Math.floor(Math.random() * 16);
+          const color = [0x1e293b, 0x312e81, 0x4c1d95, 0x831843, 0x0f172a][Math.floor(Math.random() * 5)];
+          const bldg = createLegoBrick(8.2, h, 10.5, color, 4, 3);
+          bldg.position.set(bx, h / 2, bz);
+          bldg.rotation.y = a;
+          group.add(bldg);
 
-      // Occasional LEGO Star Ferry / Junk Boat on Victoria Harbour
-      if (Math.random() < 0.55) {
-        const boat = createLegoBoat();
-        boat.position.set(-28 - Math.random() * 25, 0.1, (Math.random() - 0.5) * 35);
-        group.add(boat);
-        harborBoats.push({ mesh: boat, baseZ: boat.position.z, phase: Math.random() * Math.PI * 2 });
-      }
-
-      // RIGHT SIDE: Hong Kong LEGO Skyscrapers + Authentic Chinese Neon Signs
-      for (let bz = -CHUNK_SIZE / 2 + 10; bz < CHUNK_SIZE / 2; bz += 19) {
-        const h = 13 + Math.floor(Math.random() * 18);
-        const color = [0x1e293b, 0x312e81, 0x4c1d95, 0x831843, 0x0f172a, 0x164e63][Math.floor(Math.random() * 6)];
-        const bldg = createLegoBrick(8.5, h, 13, color, 6, 4);
-        bldg.position.set(16.8, h / 2, bz);
-        group.add(bldg);
-
-        // Glowing warm & neon window strips
-        const wMat = (Math.random() > 0.35) ? assets.winMat : assets.pinkWinMat;
-        for (let wy = 3; wy < h - 2; wy += 3.2) {
-          const win = new THREE.Mesh(new THREE.BoxGeometry(0.15, 1.1, 8.5), wMat);
-          win.position.set(12.5, wy, bz);
-          group.add(win);
-        }
-
-        // Protruding HK Traditional Chinese Neon Sign
-        if (Math.random() < 0.85) {
           const signMat = assets.neonMaterials[Math.floor(Math.random() * assets.neonMaterials.length)];
-          const neon = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1.8, 0.35), signMat);
-          neon.position.set(10.6, 5.4 + Math.random() * 3.5, bz);
-          const signGlow = createGlowSprite(0xf472b6, 5.2, 0.38);
-          signGlow.position.set(10.6, neon.position.y, bz);
-          group.add(neon, signGlow);
+          const neon = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.7, 0.35), signMat);
+          const rNeon = isRightCurve ? (R - 11.2) : (R + 11.2);
+          neon.position.set(cx + rNeon * Math.cos(a), 5.6, cz - rNeon * Math.sin(a));
+          neon.rotation.y = a + Math.PI / 2;
+          group.add(neon);
           neonSigns.push(neon);
         }
       }
+    }
+
+    function addGantryPortal(group, zPos, panels) {
+      const pillarMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.65, roughness: 0.25 });
+      [-9.2, 9.2].forEach(px => {
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 6.6, 8), pillarMat);
+        col.position.set(px, 3.3, zPos);
+        group.add(col);
+      });
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(19.2, 0.38, 0.45), pillarMat);
+      beam.position.set(0, 6.45, zPos);
+      group.add(beam);
+
+      const signTex = createGantrySignTexture(panels);
+      const signMat = new THREE.MeshStandardMaterial({
+        map: signTex,
+        emissiveMap: signTex,
+        emissive: 0xffffff,
+        emissiveIntensity: 0.88,
+        roughness: 0.2
+      });
+      const board = new THREE.Mesh(new THREE.BoxGeometry(14.5, 3.4, 0.32), signMat);
+      board.position.set(0, 5.2, zPos);
+      group.add(board);
+    }
+
+    function addTrafficLightPole(group, x, z, rotY) {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 4.6, 8), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6 }));
+      pole.position.set(x, 2.3, z);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.16, 0.16), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6 }));
+      arm.position.set(x + Math.cos(rotY) * 1.1, 4.4, z - Math.sin(rotY) * 1.1);
+      arm.rotation.y = rotY;
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.35, 0.45), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+      box.position.set(x + Math.cos(rotY) * 1.8, 4.0, z - Math.sin(rotY) * 1.8);
+      box.rotation.y = rotY;
+
+      const redOrb = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 8), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+      redOrb.position.set(box.position.x, 4.4, box.position.z + 0.18);
+      const greenOrb = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 8), new THREE.MeshBasicMaterial({ color: 0x22c55e }));
+      greenOrb.position.set(box.position.x, 3.65, box.position.z + 0.18);
+      group.add(pole, arm, box, redOrb, greenOrb);
+    }
+
+    function createTrackSegment(type, startX, startZ, startYaw, isStartChunk) {
+      const assets = initSharedVisualAssets();
+      const id = nextSegId++;
+      const group = new THREE.Group();
+      group.position.set(startX, 0, startZ);
+      group.rotation.y = startYaw;
+
+      const seg = {
+        id,
+        type,
+        startX,
+        startZ,
+        startYaw,
+        defaultBranch: type === 'fork' ? 'left' : 'straight',
+        chosenBranch: null,
+        decisionS: type === 'fork' ? 18 : (type === 'crossroad' ? 20 : 999),
+        length: getBranchLength(type, type === 'fork' ? 'left' : 'straight'),
+        leftBonus: '💵 多鈔票',
+        midBonus: '⚡ 加速帶',
+        rightBonus: '⚡ NITRO',
+        meshGroup: group
+      };
+
+      if (type === 'straight') {
+        addStraightRoadSlice(group, 0, -CHUNK_SIZE, { zebraZ: -CHUNK_SIZE + 5, palms: true, buildings: true });
+        if (Math.random() < 0.55) {
+          const boat = createLegoBoat();
+          boat.position.set(-28 - Math.random() * 25, 0.1, -12 - Math.random() * 35);
+          group.add(boat);
+          harborBoats.push({ mesh: boat, phase: Math.random() * Math.PI * 2 });
+        }
+      } else if (type === 'turnRight') {
+        addCurvedRoadSlice(group, TURN_RADIUS, 0, TURN_RADIUS, Math.PI / 2, Math.PI / 2, true, { buildings: true });
+        // Turn warning arrow on entry
+        const arrow = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 3.8), assets.arrowRightMat);
+        arrow.rotation.x = -Math.PI / 2; arrow.position.set(0, 0.03, -4);
+        group.add(arrow);
+      } else if (type === 'turnLeft') {
+        addCurvedRoadSlice(group, -TURN_RADIUS, 0, TURN_RADIUS, 0, Math.PI / 2, false, { buildings: true });
+        const arrow = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 3.8), assets.arrowLeftMat);
+        arrow.rotation.x = -Math.PI / 2; arrow.position.set(0, 0.03, -4);
+        group.add(arrow);
+      } else if (type === 'crossroad') {
+        // Approach (0..-20) + Straight Exit (-40..-60) + Central 20x20 Pad + Left/Right 20m Arms
+        addStraightRoadSlice(group, 0, -20, { zebraZ: -17.5, palms: true });
+        addStraightRoadSlice(group, -40, -60, { zebraZ: -42.5, buildings: true });
+
+        const boxRoad = new THREE.Mesh(new THREE.PlaneGeometry(20.4, 20.4), assets.roadOverlapMat);
+        boxRoad.rotation.x = -Math.PI / 2;
+        boxRoad.position.set(0, 0.005, -30);
+        boxRoad.receiveShadow = true;
+        group.add(boxRoad);
+
+        // Left & Right intersection arms
+        const leftArm = new THREE.Group();
+        leftArm.position.set(-10, 0, -30);
+        leftArm.rotation.y = Math.PI / 2;
+        addStraightRoadSlice(leftArm, 0, -20, { zebraZ: -2.5, buildings: false });
+        group.add(leftArm);
+
+        const rightArm = new THREE.Group();
+        rightArm.position.set(10, 0, -30);
+        rightArm.rotation.y = -Math.PI / 2;
+        addStraightRoadSlice(rightArm, 0, -20, { zebraZ: -2.5, buildings: false });
+        group.add(rightArm);
+
+        // 4 corner buildings + traffic lights
+        [[-18, -14], [18, -14], [-18, -46], [18, -46]].forEach(([bx, bz], cIdx) => {
+          const h = 14 + (cIdx * 4);
+          const color = [0x312e81, 0x831843, 0x164e63, 0x4c1d95][cIdx];
+          const bldg = createLegoBrick(10, h, 10, color, 4, 4);
+          bldg.position.set(bx, h / 2, bz);
+          group.add(bldg);
+        });
+        addTrafficLightPole(group, -10.5, -19.5, 0);
+        addTrafficLightPole(group, 10.5, -40.5, Math.PI);
+
+        // Lane guidance arrows & overhead gantry
+        [[-4, assets.arrowLeftMat], [0, assets.arrowStraightMat], [4, assets.arrowRightMat]].forEach(([lx, mat]) => {
+          const aMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 2.8), mat);
+          aMesh.rotation.x = -Math.PI / 2;
+          aMesh.position.set(lx, 0.03, -11);
+          group.add(aMesh);
+        });
+        addGantryPortal(group, -6, [
+          { title: '⬅️ 左線左轉', sub: '💵 +鈔票', color: '#f472b6' },
+          { title: '⬆️ 中線直行', sub: '⚡ 加速帶', color: '#22d3ee' },
+          { title: '➡️ 右線右轉', sub: '💵 +鈔票', color: '#facc15' }
+        ]);
+
+        // Cross-traffic vehicle crossing at z = -26 and/or -34
+        const ccMesh = createNPCCarMesh((id % 4));
+        const dir = (id % 2 === 0) ? 1 : -1;
+        const ccZ = dir > 0 ? -26 : -34;
+        ccMesh.rotation.y = dir > 0 ? -Math.PI / 2 : Math.PI / 2;
+        ccMesh.position.set(dir * -26, 0, ccZ);
+        group.add(ccMesh);
+        crossCars.push({ segId: id, mesh: ccMesh, localX: dir * -26, localZ: ccZ, dir, speed: 0.17 + Math.random() * 0.07 });
+      } else if (type === 'fork') {
+        // Shared approach (0..-18) -> Left curve + Right curve -> 2 diverging 18m straight arms
+        addStraightRoadSlice(group, 0, -18, { palms: true });
+        addCurvedRoadSlice(group, -FORK_RADIUS, -18, FORK_RADIUS, 0, FORK_ANGLE, false, { roadY: 0.002, skipInnerUntil: 0.48 });
+        addCurvedRoadSlice(group, FORK_RADIUS, -18, FORK_RADIUS, Math.PI - FORK_ANGLE, FORK_ANGLE, true, { roadY: 0.006, overlapMat: true, skipInnerUntil: 0.48 });
+
+        const cF = Math.cos(FORK_ANGLE);
+        const sF = Math.sin(FORK_ANGLE);
+        const leftArm = new THREE.Group();
+        leftArm.position.set(-FORK_RADIUS + FORK_RADIUS * cF, 0.002, -18 - FORK_RADIUS * sF);
+        leftArm.rotation.y = FORK_ANGLE;
+        addStraightRoadSlice(leftArm, 0, -18, { buildings: true });
+        group.add(leftArm);
+
+        const rightArm = new THREE.Group();
+        rightArm.position.set(FORK_RADIUS - FORK_RADIUS * cF, 0.006, -18 - FORK_RADIUS * sF);
+        rightArm.rotation.y = -FORK_ANGLE;
+        addStraightRoadSlice(rightArm, 0, -18, { overlapMat: true, buildings: true });
+        group.add(rightArm);
+
+        // Glowing Yellow/Black LEGO Fork Chevron Island at split triangle
+        const island = createLegoBrick(2.4, 0.85, 3.4, LEGO_YELLOW, 3, 2);
+        island.position.set(0, 0.42, -33.5);
+        const chevron = createGlowSprite(0x22d3ee, 4.2, 0.65);
+        chevron.position.set(0, 2.1, -33.5);
+        group.add(island, chevron);
+
+        [[-4, assets.arrowLeftMat], [4, assets.arrowRightMat]].forEach(([lx, mat]) => {
+          const aMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 2.8), mat);
+          aMesh.rotation.x = -Math.PI / 2;
+          aMesh.position.set(lx, 0.03, -10);
+          group.add(aMesh);
+        });
+        addGantryPortal(group, -5.5, [
+          { title: '⬅️ 左線・尖東線', sub: '💵 雙倍搶鈔票', color: '#f472b6' },
+          { title: '➡️ 右線・維港線', sub: '⚡ NITRO狂飆', color: '#facc15' }
+        ]);
+      }
 
       if (!isStartChunk) {
-        respawnInteractablesForChunk(group);
+        respawnInteractablesForSegment(seg);
       }
-      return group;
+      return seg;
     }
 
     function createLegoBoat() {
@@ -2035,32 +2575,54 @@
       return boat;
     }
 
-    function respawnInteractablesForChunk(group) {
-      cashPickups = cashPickups.filter(c => c.chunkGroup !== group);
-      boostPads = boostPads.filter(b => b.chunkGroup !== group);
+    function placeCashPickupInSegment(seg, s, laneOffset, branch) {
+      const loc = sampleSegmentLocal(seg, s, laneOffset, branch);
+      const cashMesh = create3DCashPickupModel();
+      cashMesh.isCashPickup = true;
+      cashMesh.position.set(loc.lx, 1.15, loc.lz);
+      cashMesh.rotation.y = loc.localYaw;
+      seg.meshGroup.add(cashMesh);
+      cashPickups.push({ mesh: cashMesh, active: true, segId: seg.id, baseY: 1.15 });
+    }
 
-      for (let i = group.children.length - 1; i >= 0; i--) {
-        if (group.children[i].isCashPickup || group.children[i].isBoostPad) {
-          group.remove(group.children[i]);
+    function placeBoostPadInSegment(seg, s, laneOffset, branch) {
+      const loc = sampleSegmentLocal(seg, s, laneOffset, branch);
+      const padMesh = createBoostPadModel();
+      padMesh.isBoostPad = true;
+      padMesh.position.set(loc.lx, 0.04, loc.lz);
+      padMesh.rotation.y = loc.localYaw;
+      seg.meshGroup.add(padMesh);
+      boostPads.push({ mesh: padMesh, active: true, segId: seg.id });
+    }
+
+    function respawnInteractablesForSegment(seg) {
+      if (seg.type === 'fork') {
+        // Left fork gets rich cash pickup, Right fork gets boost pad + cash
+        placeCashPickupInSegment(seg, 38 + Math.random() * 14, LANES[Math.floor(Math.random() * 3)], 'left');
+        placeBoostPadInSegment(seg, 36 + Math.random() * 10, LANES[Math.floor(Math.random() * 3)], 'right');
+        if (Math.random() < 0.7) {
+          placeCashPickupInSegment(seg, 52, LANES[Math.floor(Math.random() * 3)], 'right');
         }
+        return;
+      }
+      if (seg.type === 'crossroad') {
+        // Spawn rewards on outgoing branches so every turn feels rewarding!
+        placeCashPickupInSegment(seg, 44, LANES[Math.floor(Math.random() * 3)], 'left');
+        placeBoostPadInSegment(seg, 46, LANES[Math.floor(Math.random() * 3)], 'straight');
+        placeCashPickupInSegment(seg, 44, LANES[Math.floor(Math.random() * 3)], 'right');
+        return;
       }
 
       if (Math.random() < CASH_SPAWN_CHANCE) {
         const lane = LANES[Math.floor(Math.random() * 3)];
-        const cashMesh = create3DCashPickupModel();
-        cashMesh.isCashPickup = true;
-        cashMesh.position.set(lane, 1.15, (Math.random() - 0.5) * CHUNK_SIZE * 0.65);
-        group.add(cashMesh);
-        cashPickups.push({ mesh: cashMesh, active: true, chunkGroup: group, baseY: 1.15 });
+        const sPos = 10 + Math.random() * (seg.length - 20);
+        placeCashPickupInSegment(seg, sPos, lane);
       }
 
       if (Math.random() < BOOST_SPAWN_CHANCE) {
         const lane = LANES[Math.floor(Math.random() * 3)];
-        const padMesh = createBoostPadModel();
-        padMesh.isBoostPad = true;
-        padMesh.position.set(lane, 0.04, (Math.random() - 0.5) * CHUNK_SIZE * 0.5);
-        group.add(padMesh);
-        boostPads.push({ mesh: padMesh, active: true, chunkGroup: group });
+        const sPos = 12 + Math.random() * (seg.length - 24);
+        placeBoostPadInSegment(seg, sPos, lane);
       }
     }
 
@@ -2171,10 +2733,18 @@
       for (let i = 0; i < 4; i++) {
         const mesh = createNPCCarMesh(i);
         const lane = i % 3;
-        // Space NPCs well apart so there is always an open lane
-        mesh.position.set(LANES[lane], 0, -90 - i * 48);
+        const segIndex = Math.min(trackSegments.length - 1, 1 + i);
+        const seg = trackSegments[segIndex];
+        const sPos = seg ? Math.max(12, seg.length * (0.45 + (i % 2) * 0.35)) : 30;
+        if (seg) {
+          const p = sampleSegmentPose(seg, sPos, LANES[lane]);
+          mesh.position.set(p.x, 0, p.z);
+          mesh.rotation.y = p.yaw;
+        } else {
+          mesh.position.set(LANES[lane], 0, -90 - i * 48);
+        }
         scene.add(mesh);
-        npcVehicles.push({ mesh, speed: 0.14 + Math.random() * 0.12, lane });
+        npcVehicles.push({ mesh, speed: 0.14 + Math.random() * 0.12, lane, segIndex, s: sPos });
       }
     }
 
@@ -2236,20 +2806,16 @@
       window.addEventListener('keydown', (e) => {
         const k = e.key.toLowerCase();
 
+        // When quiz modal is open, disable all keyboard answering/navigation (mouse/touch only)
+        if (isQuizOpen) {
+          e.preventDefault();
+          return;
+        }
+
         // Global pause shortcut
         if ((k === 'p' || k === 'escape') && !document.getElementById('hud-container').classList.contains('hidden') && !isQuizOpen && document.getElementById('endgame-modal').classList.contains('hidden')) {
           togglePause();
           return;
-        }
-
-        // Quiz keyboard shortcuts (A/B/C/D or 1/2/3/4)
-        if (isQuizOpen && !isQuizLocked) {
-          const map = { 'a': 0, '1': 0, 'b': 1, '2': 1, 'c': 2, '3': 2, 'd': 3, '4': 3 };
-          if (k in map) {
-            const buttons = document.querySelectorAll('#quiz-options button');
-            if (buttons[map[k]]) buttons[map[k]].click();
-            return;
-          }
         }
 
         if (k === 'w' || k === 'arrowup') keys.w = true;
@@ -2407,6 +2973,7 @@
 
     function triggerLaneChange(dir) {
       if (gamePhase !== 2 || isGamePaused || isQuizOpen || Date.now() < spinOutEndTime) return;
+      lastSteerDir = dir;
       const next = currentLaneIndex + dir;
       if (next >= 0 && next < LANES.length) {
         currentLaneIndex = next;
@@ -2534,10 +3101,13 @@
       camera.updateProjectionMatrix();
       camera.position.set(playerPos.x * 0.6, 5.8, playerPos.z + camCfg.p1Z);
       camera.lookAt(playerPos.x * 0.5, 1.2, playerPos.z - 2);
-      if (skyDomeGroup) skyDomeGroup.position.z = camera.position.z;
-      if (backdropGroup) backdropGroup.position.z = camera.position.z;
+      camState.yaw = 0;
+      camState.x = camera.position.x;
+      camState.z = camera.position.z;
+      updateBackdropTracking(camera.position.x, camera.position.z);
+      updateBranchGuideHUD();
 
-      const dist = Math.hypot(playerPos.x - taxiPhysics.x, playerPos.z - taxiPhysics.z);
+      const dist = Math.hypot(playerPos.x - taxiPhysics.worldX, playerPos.z - taxiPhysics.worldZ);
       const hint = document.getElementById('action-hint');
       const touchBtnAction = document.getElementById('btn-action');
 
@@ -2547,6 +3117,72 @@
       } else {
         hint.classList.add('hidden');
         touchBtnAction.classList.add('hidden');
+      }
+    }
+
+    function shortAngleDiff(a, b) {
+      return Math.atan2(Math.sin(b - a), Math.cos(b - a));
+    }
+
+    function updateBackdropTracking(cx, cz) {
+      if (skyDomeGroup) skyDomeGroup.position.set(cx, 0, cz);
+      if (backdropGroup) backdropGroup.position.set(cx, 0, cz);
+      if (globalWaterGroup) globalWaterGroup.position.set(cx, 0, cz);
+      if (sunLight) {
+        sunLight.position.set(cx - 55, 65, cz + 35);
+        sunLight.target.position.set(cx, 0, cz - 15);
+        sunLight.target.updateMatrixWorld();
+      }
+    }
+
+    function updateBranchGuideHUD() {
+      const pill = document.getElementById('branch-guide-pill');
+      if (!pill) return;
+      if (gamePhase !== 2 || isQuizOpen || !trackSegments.length) {
+        pill.classList.add('hidden');
+        return;
+      }
+
+      const curSeg = trackSegments[taxiTrack.segIndex];
+      const nextSeg = trackSegments[taxiTrack.segIndex + 1];
+      let msg = '';
+      let borderCls = 'border-cyan-400 text-cyan-200';
+
+      if (curSeg && (curSeg.type === 'fork' || curSeg.type === 'crossroad')) {
+        if (curSeg.chosenBranch === null) {
+          if (curSeg.type === 'fork') {
+            const preview = (currentLaneIndex === 0 || (currentLaneIndex === 1 && lastSteerDir <= 0)) ? '⬅️左線' : '➡️右線';
+            msg = `🔀 分岔路口！左線(A) 💵多鈔票 · 右線(D) ⚡加速【預選：${preview}】`;
+            borderCls = 'border-pink-400 text-pink-200';
+          } else {
+            const preview = currentLaneIndex === 0 ? '⬅️左轉' : (currentLaneIndex === 2 ? '➡️右轉' : '⬆️直行');
+            msg = `🚦 十字路口！左線左轉 · 中線直行 · 右線右轉【預選：${preview}】`;
+            borderCls = 'border-amber-400 text-amber-200';
+          }
+        } else if (taxiTrack.s < curSeg.length - 6) {
+          msg = curSeg.chosenBranch === 'left' ? '⬅️ 已切入左轉路線！' : (curSeg.chosenBranch === 'right' ? '➡️ 已切入右轉路線！' : '⬆️ 直行通過十字路口！');
+          borderCls = 'border-green-400 text-green-200';
+        }
+      } else if (nextSeg && curSeg && (curSeg.length - taxiTrack.s < 46)) {
+        if (nextSeg.type === 'fork') {
+          msg = '🔀 前方 Y 字分岔路！準備切左或右線揀路';
+          borderCls = 'border-pink-400 text-pink-200';
+        } else if (nextSeg.type === 'crossroad') {
+          msg = '🚦 前方十字路口！留意橫車及選擇轉向';
+          borderCls = 'border-amber-400 text-amber-200';
+        } else if (nextSeg.type === 'turnLeft') {
+          msg = '↪️ 前方 90° 左彎！';
+        } else if (nextSeg.type === 'turnRight') {
+          msg = '↩️ 前方 90° 右彎！';
+        }
+      }
+
+      if (msg) {
+        pill.className = `bg-slate-950/90 border-2 ${borderCls} px-3.5 sm:px-5 py-1.5 rounded-full text-[11px] sm:text-xs font-bold shadow-[0_0_16px_rgba(34,211,238,0.45)] backdrop-blur flex items-center gap-2 max-w-[92vw]`;
+        pill.textContent = msg;
+        pill.classList.remove('hidden');
+      } else {
+        pill.classList.add('hidden');
       }
     }
 
@@ -2652,10 +3288,66 @@
         }
       }
 
-      // Move Forward (Frame-rate independent)
-      taxiPhysics.z -= taxiPhysics.speed * 2.05 * dt;
+      // Move Forward Along Active Track Segment (Frame-rate independent)
+      const prevYaw = taxiPhysics.worldYaw || 0;
+      taxiTrack.s += taxiPhysics.speed * 2.05 * dt;
+
+      if (taxiTrack.s < 0) {
+        if (taxiTrack.segIndex > 0) {
+          taxiTrack.segIndex--;
+          taxiTrack.s += trackSegments[taxiTrack.segIndex].length;
+        } else {
+          taxiTrack.s = 0;
+        }
+      }
+
+      // Lock chosen branch when passing decision gate of a fork or crossroad
+      let activeSeg = trackSegments[taxiTrack.segIndex];
+      if (activeSeg && activeSeg.chosenBranch === null && taxiTrack.s >= activeSeg.decisionS) {
+        let chosen = 'straight';
+        if (activeSeg.type === 'fork') {
+          if (currentLaneIndex === 0) chosen = 'left';
+          else if (currentLaneIndex === 2) chosen = 'right';
+          else chosen = (lastSteerDir > 0) ? 'right' : 'left';
+        } else if (activeSeg.type === 'crossroad') {
+          if (currentLaneIndex === 0) chosen = 'left';
+          else if (currentLaneIndex === 2) chosen = 'right';
+          else chosen = 'straight';
+        }
+        activeSeg.chosenBranch = chosen;
+        activeSeg.length = getBranchLength(activeSeg.type, chosen);
+        playSwitchLaneSound();
+        if (chosen !== activeSeg.defaultBranch) {
+          rebuildUpcomingTrackAfter(taxiTrack.segIndex);
+        }
+      }
+
+      // Advance onto next segment smoothly
+      while (trackSegments[taxiTrack.segIndex] && taxiTrack.s >= trackSegments[taxiTrack.segIndex].length) {
+        taxiTrack.s -= trackSegments[taxiTrack.segIndex].length;
+        taxiTrack.segIndex++;
+        while (trackSegments.length - 1 - taxiTrack.segIndex < SEG_AHEAD_TARGET) {
+          appendNextTrackSegment();
+        }
+      }
+
+      activeSeg = trackSegments[taxiTrack.segIndex];
+      const pose = activeSeg ? sampleSegmentPose(activeSeg, taxiTrack.s, taxiPhysics.x) : { x: taxiPhysics.x, z: taxiPhysics.z, yaw: 0 };
+      taxiPhysics.worldX = pose.x;
+      taxiPhysics.worldZ = pose.z;
+      taxiPhysics.worldYaw = pose.yaw;
+      taxiPhysics.z = pose.z;
+
       const suspensionY = Math.abs(taxiPhysics.speed) > 0.05 ? Math.sin(worldClock * 26) * 0.02 : 0;
-      legoTaxiGroup.position.set(taxiPhysics.x, suspensionY, taxiPhysics.z);
+      legoTaxiGroup.position.set(pose.x, suspensionY, pose.z);
+
+      if (now >= spinOutEndTime) {
+        const yawRate = shortAngleDiff(prevYaw, pose.yaw) / dt;
+        const curveBank = yawRate * -2.2;
+        const steerBank = (taxiPhysics.x - targetX) * -0.075;
+        legoTaxiGroup.rotation.y = pose.yaw + steerBank;
+        legoTaxiGroup.rotation.z = taxiPhysics.bodyRoll + curveBank;
+      }
 
       // Update Engine Audio
       updateEngineSound(taxiPhysics.speed);
@@ -2664,28 +3356,41 @@
       const kmh = Math.floor(Math.abs(taxiPhysics.speed) * 230);
       document.getElementById('speed-display').textContent = kmh;
 
-      // Camera Follow Taxi (Adaptive across all aspect ratios + slight Nitro shake)
+      // Camera Follow Taxi Smoothly Around Curves, Crossroads & Forks
       const camCfg = getResponsiveCameraConfig();
-      const targetCamZ = taxiPhysics.z + (nitroActive ? camCfg.nitroCamZ : camCfg.camZ);
+      const camDist = nitroActive ? camCfg.nitroCamZ : camCfg.camZ;
       const targetCamY = nitroActive ? 5.2 : 4.7;
       const targetFOV = nitroActive ? camCfg.nitroFOV : camCfg.baseFOV;
       const shakeX = nitroActive ? (Math.random() - 0.5) * 0.09 : 0;
       const shakeY = nitroActive ? (Math.random() - 0.5) * 0.06 : 0;
 
       const camLerp = 1 - Math.pow(0.88, dt);
+      const yawLerp = 1 - Math.pow(0.86, dt);
+      camState.yaw += shortAngleDiff(camState.yaw, pose.yaw) * yawLerp;
+
+      const fx = -Math.sin(camState.yaw);
+      const fz = -Math.cos(camState.yaw);
+      const rx = Math.cos(camState.yaw);
+      const rz = -Math.sin(camState.yaw);
+      const latOffset = taxiPhysics.x * 0.42;
+
+      const desiredCamX = pose.x - fx * camDist + rx * latOffset + shakeX;
+      const desiredCamZ = pose.z - fz * camDist + rz * latOffset;
+
       camera.fov += (targetFOV - camera.fov) * camLerp;
       camera.updateProjectionMatrix();
 
-      camera.position.z += (targetCamZ - camera.position.z) * camLerp;
+      camera.position.x += (desiredCamX - camera.position.x) * camLerp;
+      camera.position.z += (desiredCamZ - camera.position.z) * camLerp;
       camera.position.y += (targetCamY + shakeY - camera.position.y) * camLerp;
-      camera.position.x += (taxiPhysics.x * 0.35 + shakeX - camera.position.x) * camLerp;
-      camera.lookAt(taxiPhysics.x * 0.7, 1.1, taxiPhysics.z - 8);
+      camera.lookAt(pose.x + fx * 9 + rx * (taxiPhysics.x * 0.22), 1.1, pose.z + fz * 9 + rz * (taxiPhysics.x * 0.22));
 
-      if (skyDomeGroup) skyDomeGroup.position.z = camera.position.z;
-      if (backdropGroup) backdropGroup.position.z = camera.position.z;
+      updateBackdropTracking(pose.x, pose.z);
+      updateBranchGuideHUD();
 
       if (nitroSpeedLines) {
-        nitroSpeedLines.position.set(taxiPhysics.x, 2, taxiPhysics.z);
+        nitroSpeedLines.position.set(pose.x, 2, pose.z);
+        nitroSpeedLines.rotation.y = pose.yaw;
       }
 
       checkCashPickupsCollision(dt);
@@ -2693,13 +3398,16 @@
     }
 
     function emitNitroParticles(dt) {
+      const yaw = taxiPhysics.worldYaw || 0;
+      const bx = Math.sin(yaw);
+      const bz = Math.cos(yaw);
       for (let p of nitroParticles) {
         if (!p.mesh.visible) {
           p.mesh.visible = true;
-          p.mesh.position.set(taxiPhysics.x + (Math.random() - 0.5) * 1.2, 0.5, taxiPhysics.z + 2.4);
-          p.vx = (Math.random() - 0.5) * 0.08;
+          p.mesh.position.set(taxiPhysics.worldX + bx * 2.4 + (Math.random() - 0.5) * 0.9, 0.5, taxiPhysics.worldZ + bz * 2.4 + (Math.random() - 0.5) * 0.9);
+          p.vx = bx * (0.2 + Math.random() * 0.15) + (Math.random() - 0.5) * 0.08;
           p.vy = Math.random() * 0.08;
-          p.vz = 0.2 + Math.random() * 0.15;
+          p.vz = bz * (0.2 + Math.random() * 0.15) + (Math.random() - 0.5) * 0.08;
           p.life = 1.0;
           break;
         }
@@ -2727,8 +3435,8 @@
         item.mesh.rotation.y += 0.045 * dt;
         item.mesh.position.y = item.baseY + Math.sin(worldClock * 4 + i) * 0.18;
 
-        const dist = Math.hypot(worldPos.x - taxiPhysics.x, worldPos.z - taxiPhysics.z);
-        if (dist < 2.65) {
+        const dist = Math.hypot(worldPos.x - taxiPhysics.worldX, worldPos.z - taxiPhysics.worldZ);
+        if (dist < 2.7) {
           item.active = false;
           item.mesh.visible = false;
 
@@ -2749,8 +3457,8 @@
         const pad = boostPads[i];
         if (!pad.active || !pad.mesh) continue;
         pad.mesh.getWorldPosition(worldPos);
-        const dist = Math.hypot(worldPos.x - taxiPhysics.x, worldPos.z - taxiPhysics.z);
-        if (dist < 2.3) {
+        const dist = Math.hypot(worldPos.x - taxiPhysics.worldX, worldPos.z - taxiPhysics.worldZ);
+        if (dist < 2.4) {
           pad.active = false;
           gameScore += 5.0;
           updateMeterDisplay(false);
@@ -2786,39 +3494,90 @@
     }
 
     function updateTrackChunks() {
-      const refZ = gamePhase === 1 ? playerPos.z : taxiPhysics.z;
-      chunkPool.forEach(chunk => {
-        if (chunk.position.z > refZ + CHUNK_SIZE) {
-          chunk.position.z -= CHUNK_SIZE * POOL_SIZE;
-          respawnInteractablesForChunk(chunk);
-        }
-      });
+      while (trackSegments.length - 1 - taxiTrack.segIndex < SEG_AHEAD_TARGET) {
+        appendNextTrackSegment();
+      }
+      // Keep 1 segment behind taxiTrack.segIndex so camera never sees missing road behind
+      while (taxiTrack.segIndex > 1 && trackSegments.length > SEG_AHEAD_TARGET + 2) {
+        const oldSeg = trackSegments.shift();
+        removeSegmentResources(oldSeg);
+        taxiTrack.segIndex--;
+        npcVehicles.forEach(npc => {
+          npc.segIndex = Math.max(0, npc.segIndex - 1);
+        });
+      }
+    }
+
+    function checkOrientedVehicleCollision(vehX, vehZ) {
+      const yaw = taxiPhysics.worldYaw || 0;
+      const dx = vehX - taxiPhysics.worldX;
+      const dz = vehZ - taxiPhysics.worldZ;
+      const fx = -Math.sin(yaw);
+      const fz = -Math.cos(yaw);
+      const rx = Math.cos(yaw);
+      const rz = -Math.sin(yaw);
+      const fwdDist = Math.abs(dx * fx + dz * fz);
+      const sideDist = Math.abs(dx * rx + dz * rz);
+      return sideDist < 1.85 && fwdDist < 3.35;
+    }
+
+    function triggerCrashFeedback() {
+      playCrashSound();
+      playSpinoutSound();
+      triggerSpinoutPenalty();
+      showBriefNotice('crash-notify', 1400);
+      spawnFloatingScore('💥 CRASH!', 'text-orange-400');
     }
 
     function updateNPCs(dt) {
       if (isQuizOpen) return;
 
-      const mainZ = gamePhase === 1 ? playerPos.z : taxiPhysics.z;
       const now = Date.now();
 
+      // 1. Track-following oncoming NPCs
       npcVehicles.forEach((npc, idx) => {
-        npc.mesh.position.z += npc.speed * dt;
-        if (npc.mesh.position.z > mainZ + 28) {
-          // Ensure NPCs never overlap at identical Z across all 3 lanes
-          npc.mesh.position.z = mainZ - 170 - idx * 35 - Math.random() * 25;
+        npc.s -= npc.speed * dt;
+        while (npc.s < 0 && npc.segIndex > 0) {
+          npc.segIndex--;
+          const prevSeg = trackSegments[npc.segIndex];
+          npc.s += prevSeg ? prevSeg.length : CHUNK_SIZE;
+        }
+
+        const passedBehind = (npc.segIndex < taxiTrack.segIndex) || (npc.segIndex === taxiTrack.segIndex && npc.s < taxiTrack.s - 26);
+        if (passedBehind || !trackSegments[npc.segIndex]) {
+          const spawnIdx = Math.min(trackSegments.length - 1, taxiTrack.segIndex + 2 + (idx % 3));
+          npc.segIndex = spawnIdx;
+          const targetSeg = trackSegments[spawnIdx];
           npc.lane = Math.floor(Math.random() * 3);
-          npc.mesh.position.x = LANES[npc.lane];
+          npc.s = targetSeg ? targetSeg.length * (0.35 + Math.random() * 0.55) : 35;
+        }
+
+        const seg = trackSegments[npc.segIndex];
+        if (seg) {
+          const pose = sampleSegmentPose(seg, Math.max(0, Math.min(seg.length, npc.s)), LANES[npc.lane]);
+          npc.mesh.position.set(pose.x, 0, pose.z);
+          npc.mesh.rotation.y = pose.yaw;
         }
 
         if (gamePhase === 2 && now > spinOutEndTime && now > invulnEndTime) {
-          const distX = Math.abs(npc.mesh.position.x - taxiPhysics.x);
-          const distZ = Math.abs(npc.mesh.position.z - taxiPhysics.z);
-          if (distX < 1.9 && distZ < 3.4) {
-            playCrashSound();
-            playSpinoutSound();
-            triggerSpinoutPenalty();
-            showBriefNotice('crash-notify', 1400);
-            spawnFloatingScore('💥 CRASH!', 'text-orange-400');
+          if (checkOrientedVehicleCollision(npc.mesh.position.x, npc.mesh.position.z)) {
+            triggerCrashFeedback();
+          }
+        }
+      });
+
+      // 2. Cross-traffic NPCs at Crossroad intersections
+      const wp = new THREE.Vector3();
+      crossCars.forEach(cc => {
+        cc.localX += cc.dir * cc.speed * dt;
+        if (cc.localX > 32) cc.localX = -32;
+        if (cc.localX < -32) cc.localX = 32;
+        cc.mesh.position.x = cc.localX;
+
+        if (gamePhase === 2 && now > spinOutEndTime && now > invulnEndTime) {
+          cc.mesh.getWorldPosition(wp);
+          if (checkOrientedVehicleCollision(wp.x, wp.z)) {
+            triggerCrashFeedback();
           }
         }
       });
@@ -2836,60 +3595,114 @@
       if (!minimapCtx) return;
       minimapCtx.clearRect(0, 0, 96, 96);
 
-      const mainZ = gamePhase === 1 ? playerPos.z : taxiPhysics.z;
-      const mainX = gamePhase === 1 ? playerPos.x : taxiPhysics.x;
+      const mainX = gamePhase === 1 ? playerPos.x : taxiPhysics.worldX;
+      const mainZ = gamePhase === 1 ? playerPos.z : taxiPhysics.worldZ;
+      const mainYaw = gamePhase === 1 ? 0 : (taxiPhysics.worldYaw || 0);
+      const cY = Math.cos(mainYaw);
+      const sY = Math.sin(mainYaw);
+      const SCALE = 0.55;
+      const PX = 48;
+      const PY = 72;
 
-      // GTA Vice City Radar Palette
+      function toRadar(wx, wz) {
+        const dx = wx - mainX;
+        const dz = wz - mainZ;
+        const lx = dx * cY - dz * sY;
+        const lz = dx * sY + dz * cY;
+        return { x: PX + lx * SCALE, y: PY + lz * SCALE };
+      }
+
+      // Vice City Coastal Sea Backdrop on Radar
       minimapCtx.fillStyle = '#0c1938';
-      minimapCtx.fillRect(0, 0, 22, 96);
-      minimapCtx.fillStyle = '#1e1b3a';
-      minimapCtx.fillRect(22, 0, 52, 96);
-      minimapCtx.fillStyle = '#2b123f';
-      minimapCtx.fillRect(74, 0, 22, 96);
+      minimapCtx.fillRect(0, 0, 96, 96);
 
-      minimapCtx.strokeStyle = 'rgba(236, 72, 153, 0.25)';
-      minimapCtx.lineWidth = 1;
-      minimapCtx.beginPath();
-      minimapCtx.moveTo(39, 0); minimapCtx.lineTo(39, 96);
-      minimapCtx.moveTo(57, 0); minimapCtx.lineTo(57, 96);
-      minimapCtx.stroke();
+      // Draw actual curved, forked & crossroad track geometry ahead/around
+      function strokeTrackBranch(seg, branch, width, color) {
+        const len = getBranchLength(seg.type, branch);
+        const steps = 8;
+        minimapCtx.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const p = sampleSegmentPose(seg, (i / steps) * len, 0, branch);
+          const pt = toRadar(p.x, p.z);
+          if (i === 0) minimapCtx.moveTo(pt.x, pt.y);
+          else minimapCtx.lineTo(pt.x, pt.y);
+        }
+        minimapCtx.lineCap = 'round';
+        minimapCtx.lineJoin = 'round';
+        minimapCtx.lineWidth = width;
+        minimapCtx.strokeStyle = color;
+        minimapCtx.stroke();
+      }
 
-      // Cash markers
+      // Outer neon road outline then asphalt surface
+      const visibleSegs = trackSegments.slice(Math.max(0, taxiTrack.segIndex - 1), taxiTrack.segIndex + 5);
+      [
+        { w: 12, col: 'rgba(236, 72, 153, 0.55)' },
+        { w: 9.5, col: '#1e1b3a' }
+      ].forEach(pass => {
+        visibleSegs.forEach(seg => {
+          if (seg.type === 'fork') {
+            strokeTrackBranch(seg, 'left', pass.w, pass.col);
+            strokeTrackBranch(seg, 'right', pass.w, pass.col);
+          } else if (seg.type === 'crossroad') {
+            strokeTrackBranch(seg, 'straight', pass.w, pass.col);
+            strokeTrackBranch(seg, 'left', pass.w, pass.col);
+            strokeTrackBranch(seg, 'right', pass.w, pass.col);
+          } else {
+            strokeTrackBranch(seg, seg.defaultBranch, pass.w, pass.col);
+          }
+        });
+      });
+
       const wp = new THREE.Vector3();
+      // Boost pads (Cyan)
+      minimapCtx.fillStyle = '#22d3ee';
+      boostPads.forEach(b => {
+        if (!b.active || !b.mesh) return;
+        b.mesh.getWorldPosition(wp);
+        const pt = toRadar(wp.x, wp.z);
+        if (pt.x >= 0 && pt.x <= 96 && pt.y >= 0 && pt.y <= 96) {
+          minimapCtx.fillRect(pt.x - 2, pt.y - 2, 4, 4);
+        }
+      });
+
+      // Cash pickups (Green)
       minimapCtx.fillStyle = '#4ade80';
       cashPickups.forEach(c => {
         if (!c.active || !c.mesh.visible) return;
         c.mesh.getWorldPosition(wp);
-        const relZ = wp.z - mainZ;
-        if (relZ < 20 && relZ > -110) {
-          const mapY = 76 + (relZ / 110) * 70;
-          const mapX = 48 + (wp.x / 8) * 20;
-          minimapCtx.fillRect(mapX - 2.5, mapY - 2.5, 5, 5);
+        const pt = toRadar(wp.x, wp.z);
+        if (pt.x >= 0 && pt.x <= 96 && pt.y >= 0 && pt.y <= 96) {
+          minimapCtx.fillRect(pt.x - 2.5, pt.y - 2.5, 5, 5);
         }
       });
 
-      // NPC cars
+      // Road & Cross-Traffic NPCs
       minimapCtx.fillStyle = '#38bdf8';
       npcVehicles.forEach(npc => {
-        const relZ = npc.mesh.position.z - mainZ;
-        if (relZ < 20 && relZ > -110) {
-          const mapY = 76 + (relZ / 110) * 70;
-          const mapX = 48 + (npc.mesh.position.x / 8) * 20;
-          minimapCtx.fillRect(mapX - 2.5, mapY - 3, 5, 6);
+        const pt = toRadar(npc.mesh.position.x, npc.mesh.position.z);
+        if (pt.x >= 0 && pt.x <= 96 && pt.y >= 0 && pt.y <= 96) {
+          minimapCtx.fillRect(pt.x - 2.5, pt.y - 2.5, 5, 5);
+        }
+      });
+      minimapCtx.fillStyle = '#fb923c';
+      crossCars.forEach(cc => {
+        cc.mesh.getWorldPosition(wp);
+        const pt = toRadar(wp.x, wp.z);
+        if (pt.x >= 0 && pt.x <= 96 && pt.y >= 0 && pt.y <= 96) {
+          minimapCtx.fillRect(pt.x - 2.5, pt.y - 2.5, 5, 5);
         }
       });
 
       // GTA Player / Taxi Directional Chevron
-      const px = 48 + (mainX / 8) * 20;
-      const py = 76;
       minimapCtx.fillStyle = '#facc15';
       minimapCtx.strokeStyle = '#000000';
       minimapCtx.lineWidth = 1.5;
       minimapCtx.beginPath();
-      minimapCtx.moveTo(px, py - 6);
-      minimapCtx.lineTo(px + 5, py + 5);
-      minimapCtx.lineTo(px, py + 2.5);
-      minimapCtx.lineTo(px - 5, py + 5);
+      minimapCtx.moveTo(PX, PY - 6);
+      minimapCtx.lineTo(PX + 5, PY + 5);
+      minimapCtx.lineTo(PX, PY + 2.5);
+      minimapCtx.lineTo(PX - 5, PY + 5);
       minimapCtx.closePath();
       minimapCtx.fill();
       minimapCtx.stroke();
@@ -2969,10 +3782,15 @@
       const brakeBtn = document.getElementById('btn-brake');
       if (brakeBtn) brakeBtn.classList.add('hidden');
 
-      taxiPhysics = { x: 0.0, z: -25, speed: 0, bodyRoll: 0, bounce: 0 };
+      taxiPhysics = { x: 0.0, z: -25, worldX: 0.0, worldZ: -25, worldYaw: 0, speed: 0, bodyRoll: 0, bounce: 0 };
+      taxiTrack = { segIndex: 0, s: 25 };
+      camState = { yaw: 0, x: 0, z: -13.8, initialized: false };
+      lastSteerDir = -1;
       playerPos = { x: 9.2, y: 0.4, z: -25, rotY: -Math.PI / 2 };
       currentLaneIndex = 1;
       targetX = LANES[1];
+      const branchPill = document.getElementById('branch-guide-pill');
+      if (branchPill) branchPill.classList.add('hidden');
 
       if (legoTaxiGroup) {
         legoTaxiGroup.position.set(taxiPhysics.x, 0, taxiPhysics.z);
@@ -3102,6 +3920,7 @@
       document.getElementById('endgame-modal').classList.add('hidden');
       document.getElementById('hud-container').classList.add('hidden');
       document.getElementById('nitro-screen-flash').classList.add('hidden');
+      document.getElementById('branch-guide-pill').classList.add('hidden');
       document.getElementById('auth-modal').classList.remove('hidden');
 
       resetWorldState();
@@ -3180,12 +3999,17 @@
 
       q.options.forEach((optText, idx) => {
         const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.tabIndex = -1;
         btn.className = 'w-full text-left bg-slate-800 hover:bg-yellow-400 text-slate-100 hover:text-black font-bold py-3 px-4 rounded-2xl border-2 border-slate-700 hover:border-yellow-400 transition text-sm flex items-center gap-3 cursor-pointer';
         btn.innerHTML = `<span class="w-7 h-7 shrink-0 rounded-full bg-slate-900 text-yellow-400 flex items-center justify-center text-xs font-black border border-slate-700">${['A','B','C','D'][idx]}</span> <span>${optText}</span>`;
         btn.onclick = () => handleQuizSelection(idx, q, optsContainer);
         optsContainer.appendChild(btn);
       });
 
+      if (document.activeElement && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
+      }
       document.getElementById('quiz-modal').classList.remove('hidden');
     }
 
