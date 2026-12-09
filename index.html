@@ -4692,6 +4692,11 @@
         return;
       }
 
+      if (window.location && window.location.protocol === 'file:') {
+        updateSyncStatusUI('local', '📂 本機 file:// 無法跨網域連線 Google Sheet（請透過 Vercel 網址開啟）');
+        return;
+      }
+
       updateSyncStatusUI('syncing', '⏳ 正在從 Google Sheet 同步最新題庫...');
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 15000);
@@ -4707,7 +4712,13 @@
         clearTimeout(timeoutId);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
-        const data = await res.json();
+        const rawText = await res.text();
+        let data = null;
+        try {
+          data = JSON.parse(rawText);
+        } catch (_) {
+          throw new Error('回傳非 JSON（請確認用 Vercel 開啟或 GAS 權限為 Anyone）');
+        }
         if (data.status !== 'ok') throw new Error(data.message || 'GAS error');
 
         if (data.questionBank && typeof data.questionBank === 'object') {
@@ -4738,7 +4749,8 @@
       } catch (err) {
         clearTimeout(timeoutId);
         console.warn('GAS sync failed, using fallback:', err);
-        updateSyncStatusUI('local', `📚 雲端連線失敗（${err && err.name === 'AbortError' ? '逾時' : '請檢查部署或網址'}），已用離線題庫保底`);
+        const reason = err && err.name === 'AbortError' ? '逾時(15s)' : ((err && err.message) ? err.message : '連線被阻擋');
+        updateSyncStatusUI('local', `📚 雲端連線失敗（${reason}），已用離線題庫保底`);
       }
     }
 
