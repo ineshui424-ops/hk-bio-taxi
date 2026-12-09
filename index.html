@@ -4686,40 +4686,117 @@
       }
     }
 
+    function fetchGasViaJsonp(url, timeoutMs) {
+      return new Promise((resolve, reject) => {
+        const cbName = '__hkBioGasCb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+        const script = document.createElement('script');
+        let settled = false;
+
+        const cleanup = () => {
+          settled = true;
+          try { delete window[cbName]; } catch (_) { window[cbName] = undefined; }
+          if (script.parentNode) script.parentNode.removeChild(script);
+        };
+
+        const timer = setTimeout(() => {
+          if (settled) return;
+          cleanup();
+          reject(new Error('JSONP 逾時'));
+        }, timeoutMs || 12000);
+
+        window[cbName] = (data) => {
+          if (settled) return;
+          clearTimeout(timer);
+          cleanup();
+          resolve(data);
+        };
+
+        script.onerror = () => {
+          if (settled) return;
+          clearTimeout(timer);
+          cleanup();
+          reject(new Error('Script 載入失敗'));
+        };
+
+        const sep = url.includes('?') ? '&' : '?';
+        script.src = `${url}${sep}callback=${cbName}&_t=${Date.now()}`;
+        document.head.appendChild(script);
+      });
+    }
+
     async function syncFromGoogleSheet() {
       if (!isGasConfigured()) {
         updateSyncStatusUI('local', '📚 使用內建離線題庫（即時可玩 · 未設定 GAS 網址）');
         return;
       }
 
-      if (window.location && window.location.protocol === 'file:') {
-        updateSyncStatusUI('local', '📂 本機 file:// 無法跨網域連線 Google Sheet（請透過 Vercel 網址開啟）');
-        return;
+      updateSyncStatusUI('syncing', '⏳ 正在從 Google Sheet 同步最新題庫...');
+      const sep = GAS_WEB_APP_URL.includes('?') ? '&' : '?';
+      const targetUrl = `${GAS_WEB_APP_URL}${sep}action=all`;
+      let data = null;
+      let fetchErr = null;
+
+      const isHttp = window.location && (window.location.protocol === 'https:' || window.location.protocol === 'http:');
+
+      // 1. 優先透過同網域 Vercel Serverless Proxy (/api/gas) 連線：徹底繞過 Safari Load failed、CORS 轉址與多帳號 Cookie 問題
+      if (isHttp) {
+        const proxyCtrl = new AbortController();
+        const proxyTimer = setTimeout(() => proxyCtrl.abort(), 14000);
+        try {
+          const proxyRes = await fetch(`/api/gas?action=all&_t=${Date.now()}`, {
+            method: 'GET',
+            signal: proxyCtrl.signal
+          });
+          clearTimeout(proxyTimer);
+          if (proxyRes.ok) {
+            const pJson = await proxyRes.json();
+            if (pJson && pJson.status === 'ok') {
+              data = pJson;
+            }
+          }
+        } catch (err) {
+          clearTimeout(proxyTimer);
+          fetchErr = err;
+        }
       }
 
-      updateSyncStatusUI('syncing', '⏳ 正在從 Google Sheet 同步最新題庫...');
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 15000);
+      // 2. 若未有 /api/gas 才嘗試直連 GAS fetch()
+      if (!data && isHttp) {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 12000);
+        try {
+          const res = await fetch(`${targetUrl}&_t=${Date.now()}`, {
+            method: 'GET',
+            credentials: 'omit',
+            redirect: 'follow',
+            signal: controller.signal
+          });
+          clearTimeout(timeoutId);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const rawText = await res.text();
+          data = JSON.parse(rawText);
+        } catch (err) {
+          clearTimeout(timeoutId);
+          fetchErr = err;
+        }
+      }
+
+      // 3. 最後備援：JSONP (<script>) 跨網域同步
+      if (!data) {
+        try {
+          data = await fetchGasViaJsonp(targetUrl, 12000);
+        } catch (jsonpErr) {
+          console.warn('GAS sync failed (proxy, fetch & JSONP):', fetchErr, jsonpErr);
+          const reason = fetchErr && fetchErr.name === 'AbortError'
+            ? '逾時'
+            : ((fetchErr && fetchErr.message) || (jsonpErr && jsonpErr.message) || 'CORS/網路阻擋');
+          updateSyncStatusUI('local', `📚 雲端連線失敗（${reason}），已用離線題庫保底`);
+          return;
+        }
+      }
 
       try {
-        const sep = GAS_WEB_APP_URL.includes('?') ? '&' : '?';
-        const res = await fetch(`${GAS_WEB_APP_URL}${sep}action=all&_t=${Date.now()}`, {
-          method: 'GET',
-          credentials: 'omit',
-          redirect: 'follow',
-          signal: controller.signal
-        });
-        clearTimeout(timeoutId);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
-        const rawText = await res.text();
-        let data = null;
-        try {
-          data = JSON.parse(rawText);
-        } catch (_) {
-          throw new Error('回傳非 JSON（請確認用 Vercel 開啟或 GAS 權限為 Anyone）');
-        }
-        if (data.status !== 'ok') throw new Error(data.message || 'GAS error');
+        if (!data || data.status !== 'ok') throw new Error((data && data.message) || 'GAS error');
 
         if (data.questionBank && typeof data.questionBank === 'object') {
           const merged = JSON.parse(JSON.stringify(defaultQuestionBank));
@@ -4747,10 +4824,8 @@
           renderLeaderboard();
         }
       } catch (err) {
-        clearTimeout(timeoutId);
-        console.warn('GAS sync failed, using fallback:', err);
-        const reason = err && err.name === 'AbortError' ? '逾時(15s)' : ((err && err.message) ? err.message : '連線被阻擋');
-        updateSyncStatusUI('local', `📚 雲端連線失敗（${reason}），已用離線題庫保底`);
+        console.warn('GAS data parse failed, using fallback:', err);
+        updateSyncStatusUI('local', `📚 雲端資料異常（${err && err.message ? err.message : '解析錯誤'}），已用離線題庫保底`);
       }
     }
 
@@ -4759,30 +4834,47 @@
         return;
       }
 
-      try {
-        const res = await fetch(GAS_WEB_APP_URL, {
-          method: 'POST',
-          credentials: 'omit',
-          redirect: 'follow',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            email: currentStudent.email,
-            name: currentStudent.name,
-            score: Number(gameScore.toFixed(2)),
-            chapter: selectedChapterKey,
-            chapterTitle: questionBank[selectedChapterKey].title,
-            correctCount: correctCount,
-            totalAnswered: totalAnswered,
-            maxCombo: maxCombo
-          })
-        });
-        if (res.ok) {
-          const data = await res.json();
-          if (data && Array.isArray(data.leaderboard) && data.leaderboard.length > 0) {
-            cloudLeaderboard = data.leaderboard;
-            renderLeaderboard();
+      const payloadStr = JSON.stringify({
+        email: currentStudent.email,
+        name: currentStudent.name,
+        score: Number(gameScore.toFixed(2)),
+        chapter: selectedChapterKey,
+        chapterTitle: questionBank[selectedChapterKey].title,
+        correctCount: correctCount,
+        totalAnswered: totalAnswered,
+        maxCombo: maxCombo
+      });
+
+      const isHttp = window.location && (window.location.protocol === 'https:' || window.location.protocol === 'http:');
+      if (isHttp) {
+        try {
+          const proxyRes = await fetch('/api/gas', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: payloadStr
+          });
+          if (proxyRes.ok) {
+            const data = await proxyRes.json();
+            if (data && data.status === 'ok') {
+              if (Array.isArray(data.leaderboard) && data.leaderboard.length > 0) {
+                cloudLeaderboard = data.leaderboard;
+                renderLeaderboard();
+              }
+              return;
+            }
           }
-        }
+        } catch (_) {}
+      }
+
+      try {
+        await fetch(GAS_WEB_APP_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          credentials: 'omit',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: payloadStr
+        });
+        setTimeout(() => { syncFromGoogleSheet(); }, 1200);
       } catch (err) {
         console.warn('GAS Submit Error:', err);
       }
