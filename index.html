@@ -1015,9 +1015,11 @@
 
     function shouldPlayAuthBGM() {
       const authModal = document.getElementById('auth-modal');
+      const chapterModal = document.getElementById('chapter-modal');
+      const inAuth = authModal && !authModal.classList.contains('hidden');
+      const inChapter = chapterModal && !chapterModal.classList.contains('hidden');
       return Boolean(
-        authModal &&
-        !authModal.classList.contains('hidden') &&
+        (inAuth || inChapter) &&
         authMusicEnabled &&
         authMusicUnlocked &&
         !isMuted
@@ -5750,11 +5752,14 @@
       initYouTubeBGM();
       updateAuthMusicButtonUI();
 
-      // Unlock lobby music on first user gesture anywhere in the login screen (required by browser autoplay policy)
+      // Unlock lobby music on first user gesture anywhere in login or chapter selection screen (required by browser autoplay policy)
       const unlockLobbyAudio = (ev) => {
         if (ev && ev.target && typeof ev.target.closest === 'function' && ev.target.closest('#auth-bgm-toggle-btn')) return;
         const authModal = document.getElementById('auth-modal');
-        if (!authModal || authModal.classList.contains('hidden')) return;
+        const chapterModal = document.getElementById('chapter-modal');
+        const inLobby = (authModal && !authModal.classList.contains('hidden')) ||
+                        (chapterModal && !chapterModal.classList.contains('hidden'));
+        if (!inLobby) return;
         if (!authMusicUnlocked) {
           authMusicUnlocked = true;
           initYouTubeBGM();
