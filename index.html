@@ -759,8 +759,8 @@
   <input type="file" id="bgm-file-input" accept="audio/*" class="hidden" onchange="handleMP3FileSelected(event)">
   <audio id="local-bgm-audio" loop preload="auto"></audio>
 
-  <!-- YouTube IFrame BGM (Visually hidden behind UI at z-index 2 & non-blocking so it never obstructs mobile HUD/touch) -->
-  <div id="yt-bgm-wrap" class="fixed top-0 left-0 w-40 h-24 pointer-events-none overflow-hidden" style="z-index: 2; opacity: 0.005;">
+  <!-- YouTube IFrame BGM (208x208 unoccluded at z-index 60 & non-blocking so browser/YouTube never auto-pause it) -->
+  <div id="yt-bgm-wrap" class="fixed top-0 left-0 pointer-events-none overflow-hidden" style="width: 208px; height: 208px; z-index: 60; opacity: 0.02;">
     <div id="yt-bgm-player"></div>
   </div>
 
@@ -847,6 +847,10 @@
     let authMusicEnabled = true;
     let ytFallbackTimer = null;
     let ytFallbackTimerMode = null;
+    let ytExpectedPause = false;
+    let ytAutoResumeCount = 0;
+    let ytAutoResumeTimer = null;
+    let ytLastLoadTime = 0;
     let ytErrorReason = '';
 
     let localMp3Url = null;
@@ -857,16 +861,18 @@
     function setYtWrapVisible(visible) {
       const ytWrap = document.getElementById('yt-bgm-wrap');
       if (!ytWrap) return;
-      // 保持在 UI 下層極微透明度且完全不阻擋觸控，避免手機/桌面出現遮擋視窗同時確保 YouTube 可正常出聲
-      ytWrap.style.zIndex = '2';
-      ytWrap.style.opacity = visible ? '0.005' : '0.002';
+      // 保持 >=200x200、不置於全屏遮罩之下，並維持微弱非零透明度與 pointer-events: none，防止 Chrome/Safari/YouTube 判定為隱藏框架而播幾秒後自動暫停
+      ytWrap.style.zIndex = '60';
+      ytWrap.style.opacity = visible ? '0.02' : '0.005';
       ytWrap.style.pointerEvents = 'none';
     }
 
     function openYouTubeExternalTab() {
       externalTabBgm = true;
       ytBgmActive = false;
+      ytExpectedPause = true;
       clearTimeout(ytFallbackTimer);
+      clearTimeout(ytAutoResumeTimer);
       if (ytPlayerReady && ytPlayer) {
         try { ytPlayer.pauseVideo(); } catch (_) {}
       }
@@ -961,8 +967,8 @@
 
         ytLoadedTrackMode = 'auth';
         ytPlayer = new window.YT.Player('yt-bgm-player', {
-          height: '96',
-          width: '176',
+          height: '208',
+          width: '208',
           videoId: AUTH_BGM_YOUTUBE_ID,
           playerVars: playerVars,
           events: {
@@ -972,17 +978,38 @@
             },
             onStateChange: function (event) {
               if (!window.YT || !window.YT.PlayerState) return;
+              const mode = getDesiredBgmMode();
               if (event.data === window.YT.PlayerState.PLAYING) {
                 ytBgmActive = true;
+                ytExpectedPause = false;
+                ytAutoResumeCount = 0;
                 ytBgmFailed = false;
                 ytBgmFailedByMode[ytLoadedTrackMode] = false;
                 clearTimeout(ytFallbackTimer);
+                clearTimeout(ytAutoResumeTimer);
                 ytFallbackTimer = null;
                 ytFallbackTimerMode = null;
                 updateBGMIndicator('youtube');
-                setYtWrapVisible(getDesiredBgmMode() !== 'none');
+                setYtWrapVisible(mode !== 'none');
+              } else if (event.data === window.YT.PlayerState.PAUSED || event.data === window.YT.PlayerState.CUED) {
+                ytBgmActive = false;
+                // 若非系統主動暫停且目前應播放背景音樂，自動嘗試恢復播放（應對瀏覽器/YouTube 偶發中斷）
+                if (!ytExpectedPause && mode !== 'none' && !localMp3Active && !externalTabBgm && !isMuted && document.visibilityState !== 'hidden' && ytAutoResumeCount < 3) {
+                  ytAutoResumeCount++;
+                  clearTimeout(ytAutoResumeTimer);
+                  ytAutoResumeTimer = setTimeout(() => {
+                    const curMode = getDesiredBgmMode();
+                    if (!ytExpectedPause && !ytBgmActive && curMode !== 'none' && ytPlayerReady && ytPlayer && !localMp3Active && !isMuted) {
+                      try {
+                        ytPlayer.unMute();
+                        ytPlayer.setVolume(curMode === 'auth' ? 18 : (isQuizOpen ? 3 : 24));
+                        ytPlayer.playVideo();
+                      } catch (_) {}
+                    }
+                  }, 220);
+                }
               } else if (event.data === window.YT.PlayerState.ENDED) {
-                const mode = getDesiredBgmMode();
+                ytBgmActive = false;
                 if (mode !== 'none' && ytPlayerReady && !localMp3Active) {
                   try {
                     ytPlayer.seekTo(mode === 'auth' ? AUTH_BGM_START_SEC : 0, true);
@@ -1091,6 +1118,7 @@
       // 1. 若用戶匯入了本機 MP3，遊戲中優先播本機 MP3（大廳靜音等進入賽道再開播）
       if (localMp3Active && localAudio && localMp3Url) {
         setYtWrapVisible(false);
+        ytExpectedPause = true;
         if (ytPlayerReady && ytPlayer) {
           try { ytPlayer.pauseVideo(); } catch (_) {}
         }
@@ -1125,16 +1153,19 @@
           }
 
           if (wantPlay) {
+            ytExpectedPause = false;
             if (ytLoadedTrackMode !== targetMode) {
               ytLoadedTrackMode = targetMode;
               ytBgmActive = false;
+              ytAutoResumeCount = 0;
+              ytLastLoadTime = Date.now();
               ytPlayer.loadVideoById({
                 videoId: targetMode === 'auth' ? AUTH_BGM_YOUTUBE_ID : BGM_YOUTUBE_ID,
                 startSeconds: targetMode === 'auth' ? AUTH_BGM_START_SEC : 0
               });
             } else {
               const pState = (typeof ytPlayer.getPlayerState === 'function') ? ytPlayer.getPlayerState() : -1;
-              if (pState !== 1) {
+              if (pState !== 1 && pState !== 3 && (Date.now() - ytLastLoadTime > 850)) {
                 ytPlayer.playVideo();
               }
             }
@@ -1149,9 +1180,11 @@
                   setYtWrapVisible(false);
                   updateBGMIndicator('fallback');
                 }
-              }, 5000);
+              }, 9000);
             }
           } else {
+            ytExpectedPause = true;
+            clearTimeout(ytAutoResumeTimer);
             ytPlayer.pauseVideo();
           }
         } catch (e) {
@@ -1172,7 +1205,7 @@
             setYtWrapVisible(false);
             updateBGMIndicator('fallback');
           }
-        }, 5000);
+        }, 9000);
       }
 
       if (isMuted) {
@@ -1194,7 +1227,6 @@
         if (audioCtx && audioCtx.state !== 'running') {
           audioCtx.resume().catch(() => {});
         }
-        syncBGMState();
         return;
       }
       try {
@@ -6320,24 +6352,38 @@
       initYouTubeBGM();
       updateAuthMusicButtonUI();
 
-      // Unlock lobby music on first user gesture anywhere in login or chapter selection screen (required by browser autoplay policy)
-      const unlockLobbyAudio = (ev) => {
+      // Unlock / auto-recover BGM on trusted user gestures (supports iOS touchend/click as well as pointerdown/keydown)
+      const unlockOrRecoverAudio = (ev) => {
         if (ev && ev.target && typeof ev.target.closest === 'function' && ev.target.closest('#auth-bgm-toggle-btn')) return;
+        const desiredMode = getDesiredBgmMode();
         const authModal = document.getElementById('auth-modal');
         const chapterModal = document.getElementById('chapter-modal');
         const inLobby = (authModal && !authModal.classList.contains('hidden')) ||
                         (chapterModal && !chapterModal.classList.contains('hidden'));
-        if (!inLobby) return;
-        if (!authMusicUnlocked) {
+        if (inLobby && !authMusicUnlocked) {
           authMusicUnlocked = true;
           initYouTubeBGM();
           syncBGMState();
-        } else if (authMusicEnabled && ytPlayerReady && ytPlayer && !ytBgmActive && !ytBgmFailedByMode.auth) {
+          return;
+        }
+        if (desiredMode !== 'none' && ytPlayerReady && ytPlayer && !ytBgmActive && !ytBgmFailedByMode[desiredMode] && !localMp3Active && !externalTabBgm && !isMuted) {
+          ytAutoResumeCount = 0;
           syncBGMState();
         }
       };
-      document.addEventListener('pointerdown', unlockLobbyAudio, { passive: true });
-      document.addEventListener('keydown', unlockLobbyAudio, { passive: true });
+      document.addEventListener('touchend', unlockOrRecoverAudio, { passive: true });
+      document.addEventListener('click', unlockOrRecoverAudio, { passive: true });
+      document.addEventListener('pointerdown', unlockOrRecoverAudio, { passive: true });
+      document.addEventListener('keydown', unlockOrRecoverAudio, { passive: true });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          const desiredMode = getDesiredBgmMode();
+          if (desiredMode !== 'none' && !isMuted) {
+            ytAutoResumeCount = 0;
+            syncBGMState();
+          }
+        }
+      });
     });
   </script>
 </body>
