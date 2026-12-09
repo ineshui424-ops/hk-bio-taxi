@@ -2,7 +2,12 @@
 <html lang="zh-HK">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="生物樂高的士">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#0f0728">
   <title>香港生物的士 3D - Crazy Taxi Arcade Edition</title>
 
   <script src="https://cdn.tailwindcss.com"></script>
@@ -16,7 +21,9 @@
       padding: 0;
       width: 100%;
       height: 100%;
+      height: 100dvh;
       overflow: hidden;
+      touch-action: manipulation;
       font-family: 'Noto Sans HK', 'PingFang HK', 'Microsoft JhengHei', sans-serif;
       background: #0f0728;
       user-select: none;
@@ -209,12 +216,26 @@
     @media (hover: none) and (pointer: coarse) {
       .touch-only-inline { display: flex; }
       .desktop-only-inline { display: none; }
+      input, select, textarea { font-size: 16px !important; }
     }
     body.is-touch-device .touch-only-inline { display: flex; }
     body.is-touch-device .desktop-only-inline { display: none; }
 
-    /* Compact Landscape Mode (phones in landscape: height <= 500px) */
-    @media (max-height: 500px) {
+    /* Mobile Portrait Pane Toggle on Auth Modal (< 768px) */
+    @media (max-width: 767px) {
+      #auth-modal-card[data-mobile-pane="login"] #auth-pane-leaderboard { display: none; }
+      #auth-modal-card[data-mobile-pane="leaderboard"] #auth-pane-login { display: none; }
+    }
+
+    /* Adaptive Quiz Options Grid */
+    .quiz-options-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.5rem;
+    }
+
+    /* Compact Landscape Mode (phones in landscape: height <= 520px) */
+    @media (max-height: 520px) {
       .hud-meter-card { padding: 6px 10px !important; border-width: 3px !important; }
       .hud-meter-val { font-size: 1rem !important; padding: 2px 8px !important; }
       .hud-timer-card { padding: 6px 10px !important; }
@@ -223,9 +244,14 @@
       .hud-minimap-canvas { width: 64px !important; height: 64px !important; }
       .hud-speed-card { padding: 6px 10px !important; }
       .hud-speed-val { font-size: 1.35rem !important; }
-      .crazy-panel { padding: 14px 18px !important; max-height: 94dvh !important; overflow-y: auto !important; }
-      .gta-logo-card { padding: 10px 12px !important; margin-bottom: 8px !important; }
-      .gta-logo-en { font-size: 1.5rem !important; }
+      .crazy-panel { padding: 12px 16px !important; max-height: 94dvh !important; overflow-y: auto !important; }
+      .gta-logo-card { padding: 8px 12px !important; margin-bottom: 8px !important; }
+      .gta-logo-en { font-size: 1.4rem !important; }
+      .auth-desc-text { display: none; }
+      #quiz-card { max-width: 680px !important; padding: 12px 16px !important; }
+      #quiz-question { font-size: 0.95rem !important; margin-bottom: 8px !important; line-height: 1.35 !important; }
+      .quiz-options-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem; }
+      #quiz-feedback { margin-top: 8px !important; padding: 8px 10px !important; }
     }
 
     /* Narrow Portrait Phones (width <= 420px) */
@@ -233,6 +259,8 @@
       .hud-minimap-canvas { width: 70px !important; height: 70px !important; }
       .hud-meter-val { font-size: 1.05rem !important; }
       .hud-timer-val { font-size: 1.35rem !important; }
+      .gta-logo-card { padding: 10px 12px !important; margin-bottom: 10px !important; }
+      .gta-logo-en { font-size: 1.65rem !important; -webkit-text-stroke: 3px #090614; }
     }
   </style>
 </head>
@@ -245,62 +273,76 @@
     <div id="nitro-screen-flash" class="hidden absolute inset-0 bg-cyan-400/25 z-50 pointer-events-none"></div>
 
     <!-- 1. AUTH & LEADERBOARD MODAL (GTA VI VICE CITY POSTER STYLE) -->
-    <div id="auth-modal" class="pointer-events-auto absolute inset-0 gta-auth-bg backdrop-blur-md flex justify-center items-center p-3 sm:p-5 overflow-y-auto">
-      <div class="crazy-panel max-w-6xl w-full p-5 sm:p-7 md:p-9 flex flex-col md:flex-row gap-6 md:gap-8 relative overflow-y-auto max-h-[95dvh] my-auto">
+    <div id="auth-modal" class="pointer-events-auto absolute inset-0 gta-auth-bg backdrop-blur-md flex justify-center items-start md:items-center p-2.5 sm:p-5 overflow-y-auto overscroll-contain" style="padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: max(14px, env(safe-area-inset-bottom));">
+      <div id="auth-modal-card" data-mobile-pane="login" class="crazy-panel max-w-6xl w-full p-4 sm:p-7 md:p-9 flex flex-col md:flex-row gap-4 md:gap-8 relative overflow-y-auto overscroll-contain max-h-[94dvh] my-auto">
 
         <div class="absolute top-0 left-0 right-0 h-2.5 checker-pattern"></div>
 
-        <div class="crazy-panel-inner w-full md:w-[44%] border-b md:border-b-0 md:border-r border-slate-700/80 pr-0 md:pr-8 pb-6 md:pb-0 pt-2 flex flex-col justify-between">
+        <!-- Mobile Portrait Switcher + Fullscreen Helper -->
+        <div class="md:hidden flex items-center gap-1.5 pt-2 pb-2 border-b border-slate-700/80 shrink-0">
+          <button type="button" id="mobile-tab-login" onclick="switchMobileAuthPane('login')" class="flex-1 py-2 px-2.5 rounded-xl text-xs font-black bg-yellow-400 text-slate-950 shadow cursor-pointer transition">🚖 登入出發</button>
+          <button type="button" id="mobile-tab-leaderboard" onclick="switchMobileAuthPane('leaderboard')" class="flex-1 py-2 px-2.5 rounded-xl text-xs font-bold bg-slate-800/90 text-slate-200 border border-slate-600 cursor-pointer transition">🏆 排行榜</button>
+          <button type="button" id="mobile-fullscreen-btn" onclick="handleMobileFullscreenTap()" class="py-2 px-2.5 rounded-xl text-xs font-bold bg-slate-800/90 text-cyan-300 border border-cyan-500/50 cursor-pointer shrink-0">⛶ 全屏</button>
+        </div>
+
+        <div id="auth-pane-login" class="crazy-panel-inner w-full md:w-[44%] md:border-r border-slate-700/80 pr-0 md:pr-8 pb-1 md:pb-0 pt-1 md:pt-2 flex flex-col justify-between">
           <div>
             <!-- GTA VI Inspired Stacked Logo Banner -->
-            <div class="gta-logo-card p-4 sm:p-5 mb-4">
-              <div class="flex items-center justify-between gap-2 mb-1.5">
-                <span class="bg-black/80 text-pink-300 px-2.5 py-0.5 font-black rounded text-[10px] tracking-widest uppercase border border-pink-400/60">HKDSE BIO EDITION</span>
+            <div class="gta-logo-card p-3.5 sm:p-5 mb-3 sm:mb-4">
+              <div class="flex items-center justify-between gap-2 mb-1 sm:mb-1.5">
+                <span class="bg-black/80 text-pink-300 px-2 py-0.5 font-black rounded text-[10px] tracking-widest uppercase border border-pink-400/60">HKDSE BIO EDITION</span>
                 <span class="text-[10px] text-yellow-200 font-bold tracking-wider uppercase">🎵 BGM: 敢愛敢做</span>
               </div>
-              <div class="gta-logo-en text-2xl sm:text-3xl md:text-4xl lowercase mb-1.5">
+              <div class="gta-logo-en text-2xl sm:text-3xl md:text-4xl lowercase mb-1 sm:mb-1.5">
                 crazy bio taxi
               </div>
-              <h1 class="text-xl sm:text-2xl font-black arcade-title leading-snug">
+              <h1 class="text-lg sm:text-2xl font-black arcade-title leading-snug">
                 香港生物科 3D <span class="gta-vice-text whitespace-nowrap ml-0.5">樂高的士</span>
               </h1>
             </div>
 
-            <p class="text-slate-300 text-xs sm:text-[13px] mb-4 leading-relaxed">登上港式紅色的士，伴隨《敢愛敢做》熱血節奏沿維港霓虹街道飛馳！撿鈔票答生物題即狂跳表兼噴射 Nitro！</p>
+            <p class="auth-desc-text text-slate-300 text-xs sm:text-[13px] mb-3 sm:mb-4 leading-relaxed">登上港式紅色的士，伴隨《敢愛敢做》熱血節奏沿維港霓虹街道飛馳！撿鈔票答生物題即狂跳表兼噴射 Nitro！</p>
 
-            <form id="auth-form" onsubmit="handleLogin(event)" class="space-y-3.5">
+            <form id="auth-form" onsubmit="handleLogin(event)" class="space-y-2.5 sm:space-y-3.5">
               <div>
-                <label class="block text-xs font-bold text-pink-300 uppercase mb-1 tracking-wider">學校電郵 (School Email)</label>
+                <label class="block text-[11px] sm:text-xs font-bold text-pink-300 uppercase mb-1 tracking-wider">學校電郵 (School Email)</label>
                 <div class="crazy-input w-full rounded-xl flex items-center overflow-hidden focus-within:border-pink-400">
-                  <input type="text" id="input-email" required autocomplete="email" placeholder="只填 @ 前部份（例 s202401）" class="bg-transparent flex-1 min-w-0 px-3.5 py-2.5 text-sm text-yellow-300 placeholder-slate-500 focus:outline-none">
-                  <span class="shrink-0 text-cyan-300 font-mono text-xs px-3 py-2.5 bg-slate-950/75 border-l border-purple-500/40 select-none">@lstyoungkhl.edu.hk</span>
+                  <input type="text" id="input-email" required autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="例 s202401" class="bg-transparent flex-1 min-w-0 px-3 py-2 sm:px-3.5 sm:py-2.5 text-base sm:text-sm text-yellow-300 placeholder-slate-500 focus:outline-none">
+                  <span class="shrink-0 text-cyan-300 font-mono text-[11px] sm:text-xs px-2 sm:px-3 py-2 sm:py-2.5 bg-slate-950/75 border-l border-purple-500/40 select-none">@lstyoungkhl.edu.hk</span>
                 </div>
                 <span id="email-error" class="text-xs text-red-400 font-semibold hidden mt-1 block">請輸入有效校內電郵（只限 @lstyoungkhl.edu.hk；朋友試玩請按 Demo）</span>
               </div>
               <div>
-                <label class="block text-xs font-bold text-pink-300 uppercase mb-1 tracking-wider">班別及真實姓名 (Class &amp; Name)</label>
-                <input type="text" id="input-name" required maxlength="24" placeholder="例：4A05 陳大文（請填班別＋姓名）" class="crazy-input w-full rounded-xl px-4 py-2.5 text-sm">
-                <p class="text-[11px] text-slate-400 mt-1">💡 建議填寫「班別學號＋真實姓名」，方便老師於成績及錯題系統識別</p>
+                <label class="block text-[11px] sm:text-xs font-bold text-pink-300 uppercase mb-1 tracking-wider">班別及真實姓名 (Class &amp; Name)</label>
+                <input type="text" id="input-name" required maxlength="24" placeholder="例：4A05 陳大文（班別＋姓名）" class="crazy-input w-full rounded-xl px-3 sm:px-4 py-2 sm:py-2.5 text-base sm:text-sm">
+                <p class="text-[11px] text-slate-400 mt-1 leading-tight">💡 請填「班別學號＋真實姓名」，方便老師於成績及錯題系統識別</p>
               </div>
-              <button type="submit" class="crazy-btn w-full text-lg sm:text-xl lg:text-2xl py-3 px-4 rounded-xl transition tracking-wide uppercase mt-1 whitespace-nowrap">
+              <button type="submit" class="crazy-btn w-full text-base sm:text-xl lg:text-2xl py-2.5 sm:py-3 px-3 sm:px-4 rounded-xl transition tracking-wide uppercase mt-1 whitespace-nowrap">
                 START GAME 踩油門出發 🚖💨
               </button>
             </form>
           </div>
 
-          <div class="mt-4 pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div class="flex flex-wrap items-center gap-2">
-              <button type="button" id="demo-play-btn" onclick="startDemoPlay()" title="朋友試玩 / Demo 模式（不上榜・免校內電郵）" class="bg-cyan-950/90 hover:bg-cyan-800 text-cyan-200 border border-cyan-400/70 px-3 py-1.5 rounded-lg font-bold transition cursor-pointer">⚡ Demo</button>
+          <div class="mt-3 sm:mt-4 pt-2.5 sm:pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <button type="button" id="demo-play-btn" onclick="startDemoPlay()" title="朋友試玩 / Demo 模式（不上榜・免校內電郵）" class="bg-cyan-950/90 hover:bg-cyan-800 text-cyan-200 border border-cyan-400/70 px-2.5 sm:px-3 py-1.5 rounded-lg font-bold transition cursor-pointer">⚡ Demo</button>
               <button type="button" id="home-mistakes-btn" onclick="openMistakesModal('all')" class="bg-rose-900/70 hover:bg-rose-700 text-rose-200 border border-rose-500/60 px-2.5 py-1.5 rounded-lg font-bold transition cursor-pointer">📓 錯題簿 (0)</button>
               <button type="button" id="home-mp3-btn" onclick="triggerMP3Upload()" class="bg-purple-900/70 hover:bg-purple-700 text-purple-200 border border-purple-400/60 px-2.5 py-1.5 rounded-lg font-bold transition cursor-pointer">🎵 匯入本機MP3</button>
             </div>
-            <span class="text-slate-400 text-[11px]">操作：WASD / 方向鍵 / E 上車</span>
+            <span class="desktop-only-inline text-slate-400 text-[11px]">操作：WASD / 方向鍵 / E 上車</span>
+            <span class="touch-only-inline text-slate-400 text-[11px]">📱 單手拖動虛擬搖桿即可駕駛</span>
+          </div>
+
+          <!-- iOS Safari Fullscreen / Hide Toolbar Helper Banner -->
+          <div id="ios-toolbar-tip" class="hidden mt-2.5 px-2.5 py-2 rounded-xl bg-slate-900/90 border border-cyan-500/40 text-[11px] text-cyan-200 flex items-center justify-between gap-2 leading-snug">
+            <span>📱 <b>iPhone 全屏小貼士</b>：點瀏覽器「⋯ / 大小」→「<b>Hide Toolbar</b>（隱藏工具列）」或「加至主畫面」，畫面更大更好揸！</span>
+            <button type="button" onclick="dismissIosToolbarTip()" class="text-slate-400 hover:text-white font-bold px-1.5 py-0.5 shrink-0 cursor-pointer">✕</button>
           </div>
         </div>
 
-        <div class="crazy-panel-inner w-full md:w-[56%] flex flex-col pt-2 min-w-0">
+        <div id="auth-pane-leaderboard" class="crazy-panel-inner w-full md:w-[56%] flex flex-col pt-1 md:pt-2 min-w-0">
           <div class="flex justify-between items-center mb-1">
-            <h2 class="text-xl sm:text-2xl font-bold text-yellow-400 italic flex items-center gap-2">🏆 車資排行榜 TOP 10</h2>
+            <h2 class="text-lg sm:text-2xl font-bold text-yellow-400 italic flex items-center gap-2">🏆 車資排行榜 TOP 10</h2>
             <span id="leaderboard-mode-badge" class="text-xs bg-slate-700 text-cyan-300 px-2 py-0.5 rounded font-mono font-bold">LOCAL</span>
           </div>
           <div id="leaderboard-sync-msg" class="text-[11px] text-cyan-300/90 font-mono mb-2 truncate">📚 準備載入題庫與排行榜...</div>
@@ -310,10 +352,10 @@
               <option value="overall">📚 切換單元分榜（全部課題）</option>
             </select>
           </div>
-          <div class="flex-1 bg-slate-900/90 rounded-2xl p-4 border-2 border-yellow-400/40 overflow-y-auto max-h-72 md:max-h-[400px] shadow-inner">
+          <div class="flex-1 bg-slate-900/90 rounded-2xl p-3 sm:p-4 border-2 border-yellow-400/40 overflow-y-auto max-h-[52dvh] md:max-h-[400px] shadow-inner">
             <table class="w-full text-left text-xs sm:text-[13px]">
               <thead class="text-cyan-400 border-b border-slate-700">
-                <tr><th class="pb-2.5">排名</th><th class="pb-2.5">學生姓名</th><th class="pb-2.5">單元</th><th class="pb-2.5 text-right">車資總額</th></tr>
+                <tr><th class="pb-2">排名</th><th class="pb-2">學生姓名</th><th class="pb-2">單元</th><th class="pb-2 text-right">車資總額</th></tr>
               </thead>
               <tbody id="leaderboard-body" class="divide-y divide-slate-800 text-slate-200">
                 <tr><td colspan="4" class="py-6 text-center text-slate-500">載入排行榜數據中...</td></tr>
@@ -483,17 +525,18 @@
     </div>
 
     <!-- 4. QUIZ MODAL -->
-    <div id="quiz-modal" class="pointer-events-auto hidden absolute inset-0 bg-sky-950/80 backdrop-blur-xl flex justify-center items-center p-4 z-30">
-      <div class="crazy-panel border-4 border-green-400 rounded-3xl max-w-lg w-full p-7 shadow-2xl">
+    <div id="quiz-modal" class="pointer-events-auto hidden absolute inset-0 bg-sky-950/80 backdrop-blur-xl flex justify-center items-start sm:items-center p-2.5 sm:p-4 overflow-y-auto overscroll-contain z-30" style="padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: max(14px, env(safe-area-inset-bottom));">
+      <div id="quiz-card" class="crazy-panel border-4 border-green-400 rounded-3xl max-w-lg w-full p-4 sm:p-6 md:p-7 shadow-2xl max-h-[92dvh] overflow-y-auto overscroll-contain my-auto">
         <div class="crazy-panel-inner">
-          <div class="flex justify-between items-center mb-3 gap-2">
-            <span id="quiz-chapter-title" class="text-xs bg-green-100 text-green-800 border border-green-300 px-3 py-1 rounded-full font-bold flex items-center gap-1">💵 鈔票問答跳表</span>
-            <span id="quiz-reward-badge" class="text-xs text-yellow-300 font-mono font-bold">獎勵：+HK$ 25 + NITRO</span>
+          <div class="flex flex-wrap justify-between items-center mb-2.5 sm:mb-3 gap-1.5 sm:gap-2">
+            <span id="quiz-chapter-title" class="text-[11px] sm:text-xs bg-green-100 text-green-800 border border-green-300 px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full font-bold truncate max-w-[64%] sm:max-w-none">💵 鈔票問答跳表</span>
+            <span id="quiz-reward-badge" class="text-[11px] sm:text-xs text-yellow-300 font-mono font-bold shrink-0">獎勵：+HK$ 25 + NITRO</span>
           </div>
-          <h3 id="quiz-question" class="text-lg font-bold text-slate-100 mb-5 leading-relaxed">載入中...</h3>
-          <div id="quiz-options" class="space-y-2.5"></div>
-          <div id="quiz-feedback" class="hidden mt-4 p-3.5 rounded-2xl border-2 text-sm"></div>
-          <div class="mt-3 text-[11px] text-slate-400 text-right font-mono">🖱️ 請使用滑鼠或觸控點擊選項作答（作答時已停用鍵盤）</div>
+          <h3 id="quiz-question" class="text-base sm:text-lg font-bold text-slate-100 mb-3.5 sm:mb-5 leading-snug sm:leading-relaxed">載入中...</h3>
+          <div id="quiz-options" class="quiz-options-grid"></div>
+          <div id="quiz-feedback" class="hidden mt-3 sm:mt-4 p-3 sm:p-3.5 rounded-2xl border-2 text-xs sm:text-sm leading-snug"></div>
+          <div class="desktop-only-inline mt-2.5 text-[11px] text-slate-400 text-right font-mono">🖱️ 請使用滑鼠點擊選項作答（作答時已停用鍵盤）</div>
+          <div class="touch-only-inline justify-end mt-2 text-[11px] text-slate-400 font-mono">👆 點擊選項作答</div>
         </div>
       </div>
     </div>
@@ -3930,6 +3973,100 @@
     /* =========================================================================
        5. GAME FLOW & TRANSITIONS
        ========================================================================= */
+    function isIosMobileDevice() {
+      const ua = navigator.userAgent || '';
+      const isIPhoneIPad = /iPhone|iPad|iPod/i.test(ua);
+      const isIPadOS = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+      return isIPhoneIPad || isIPadOS;
+    }
+
+    function isStandaloneMode() {
+      return Boolean(
+        window.navigator.standalone === true ||
+        (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+      );
+    }
+
+    function tryEnterMobileFullscreen() {
+      const isTouch = document.body.classList.contains('is-touch-device') || window.innerWidth <= 950;
+      if (!isTouch) return;
+      const docEl = document.documentElement;
+      const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+      if (fsEl) return;
+      try {
+        const req = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
+        if (typeof req === 'function') {
+          const p = req.call(docEl, { navigationUI: 'hide' });
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        }
+      } catch (_) {}
+    }
+
+    function switchMobileAuthPane(pane) {
+      const card = document.getElementById('auth-modal-card');
+      const loginTab = document.getElementById('mobile-tab-login');
+      const lbTab = document.getElementById('mobile-tab-leaderboard');
+      const target = pane === 'leaderboard' ? 'leaderboard' : 'login';
+      if (card) card.setAttribute('data-mobile-pane', target);
+      if (loginTab) {
+        loginTab.className = target === 'login'
+          ? 'flex-1 py-2 px-2.5 rounded-xl text-xs font-black bg-yellow-400 text-slate-950 shadow cursor-pointer transition'
+          : 'flex-1 py-2 px-2.5 rounded-xl text-xs font-bold bg-slate-800/90 text-slate-200 border border-slate-600 cursor-pointer transition';
+      }
+      if (lbTab) {
+        lbTab.className = target === 'leaderboard'
+          ? 'flex-1 py-2 px-2.5 rounded-xl text-xs font-black bg-yellow-400 text-slate-950 shadow cursor-pointer transition'
+          : 'flex-1 py-2 px-2.5 rounded-xl text-xs font-bold bg-slate-800/90 text-slate-200 border border-slate-600 cursor-pointer transition';
+      }
+    }
+
+    function handleMobileFullscreenTap() {
+      const docEl = document.documentElement;
+      const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+      if (fsEl) {
+        try {
+          const exitFn = document.exitFullscreen || document.webkitExitFullscreen;
+          if (typeof exitFn === 'function') exitFn.call(document);
+        } catch (_) {}
+        return;
+      }
+      const req = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
+      if (typeof req === 'function' && !isIosMobileDevice()) {
+        try {
+          const p = req.call(docEl, { navigationUI: 'hide' });
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        } catch (_) {}
+        return;
+      }
+      // iOS Safari 無法以 JS 自動隱藏工具列：切換顯示步驟小貼士
+      switchMobileAuthPane('login');
+      const tip = document.getElementById('ios-toolbar-tip');
+      if (tip) {
+        tip.classList.toggle('hidden');
+      }
+    }
+
+    function dismissIosToolbarTip() {
+      const tip = document.getElementById('ios-toolbar-tip');
+      if (tip) tip.classList.add('hidden');
+      try { localStorage.setItem('hk_bio_hide_ios_tip', '1'); } catch (_) {}
+    }
+
+    function initMobileUXEnhancements() {
+      if (isIosMobileDevice() && !isStandaloneMode()) {
+        try {
+          if (localStorage.getItem('hk_bio_hide_ios_tip') !== '1') {
+            const tip = document.getElementById('ios-toolbar-tip');
+            if (tip) tip.classList.remove('hidden');
+          }
+        } catch (_) {}
+      }
+      const fsBtn = document.getElementById('mobile-fullscreen-btn');
+      if (fsBtn && isStandaloneMode()) {
+        fsBtn.classList.add('hidden');
+      }
+    }
+
     function isDemoModeSession() {
       if (currentStudent && currentStudent.isDemo) return true;
       const em = String((currentStudent && currentStudent.email) || '').trim().toLowerCase();
@@ -3937,6 +4074,7 @@
     }
 
     function startDemoPlay() {
+      tryEnterMobileFullscreen();
       document.getElementById('email-error').classList.add('hidden');
       currentStudent = { email: 'demo@guest.local', name: 'Demo', isDemo: true };
       document.getElementById('auth-modal').classList.add('hidden');
@@ -3973,6 +4111,7 @@
         localStorage.setItem(LAST_STUDENT_STORAGE_KEY, JSON.stringify({ prefix: rawEmail, name: name }));
       } catch (_) {}
 
+      tryEnterMobileFullscreen();
       document.getElementById('auth-modal').classList.add('hidden');
       const searchEl = document.getElementById('chapter-search-input');
       if (searchEl) searchEl.value = '';
@@ -4273,8 +4412,8 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.tabIndex = -1;
-        btn.className = 'w-full text-left bg-slate-800 hover:bg-yellow-400 text-slate-100 hover:text-black font-bold py-3 px-4 rounded-2xl border-2 border-slate-700 hover:border-yellow-400 transition text-sm flex items-center gap-3 cursor-pointer';
-        btn.innerHTML = `<span class="w-7 h-7 shrink-0 rounded-full bg-slate-900 text-yellow-400 flex items-center justify-center text-xs font-black border border-slate-700">${['A','B','C','D'][idx]}</span> <span>${optText}</span>`;
+        btn.className = 'w-full text-left bg-slate-800 hover:bg-yellow-400 text-slate-100 hover:text-black font-bold py-2.5 px-3 sm:py-3 sm:px-4 rounded-xl sm:rounded-2xl border-2 border-slate-700 hover:border-yellow-400 transition text-[13px] sm:text-sm leading-snug flex items-center gap-2.5 sm:gap-3 cursor-pointer';
+        btn.innerHTML = `<span class="w-6 h-6 sm:w-7 sm:h-7 shrink-0 rounded-full bg-slate-900 text-yellow-400 flex items-center justify-center text-[11px] sm:text-xs font-black border border-slate-700">${['A','B','C','D'][idx]}</span> <span class="break-words min-w-0">${optText}</span>`;
         btn.onclick = () => handleQuizSelection(idx, q, optsContainer);
         optsContainer.appendChild(btn);
       });
@@ -4282,7 +4421,10 @@
       if (document.activeElement && typeof document.activeElement.blur === 'function') {
         document.activeElement.blur();
       }
-      document.getElementById('quiz-modal').classList.remove('hidden');
+      const quizModal = document.getElementById('quiz-modal');
+      const quizCard = document.getElementById('quiz-card');
+      quizModal.classList.remove('hidden');
+      if (quizCard) quizCard.scrollTop = 0;
     }
 
     function handleQuizSelection(selectedIdx, q, optsContainer) {
@@ -4295,11 +4437,11 @@
         btn.disabled = true;
         btn.classList.remove('hover:bg-yellow-400', 'hover:text-black', 'hover:border-yellow-400');
         if (idx === q.answer) {
-          btn.className = 'w-full text-left bg-green-600 text-white font-bold py-3 px-4 rounded-2xl border-2 border-green-300 text-sm flex items-center gap-3';
+          btn.className = 'w-full text-left bg-green-600 text-white font-bold py-2.5 px-3 sm:py-3 sm:px-4 rounded-xl sm:rounded-2xl border-2 border-green-300 text-[13px] sm:text-sm leading-snug flex items-center gap-2.5 sm:gap-3';
         } else if (idx === selectedIdx && !isCorrect) {
-          btn.className = 'w-full text-left bg-red-700 text-white font-bold py-3 px-4 rounded-2xl border-2 border-red-400 text-sm flex items-center gap-3';
+          btn.className = 'w-full text-left bg-red-700 text-white font-bold py-2.5 px-3 sm:py-3 sm:px-4 rounded-xl sm:rounded-2xl border-2 border-red-400 text-[13px] sm:text-sm leading-snug flex items-center gap-2.5 sm:gap-3';
         } else {
-          btn.className = 'w-full text-left bg-slate-900/60 text-slate-500 font-bold py-3 px-4 rounded-2xl border-2 border-slate-800 text-sm flex items-center gap-3';
+          btn.className = 'w-full text-left bg-slate-900/60 text-slate-500 font-bold py-2.5 px-3 sm:py-3 sm:px-4 rounded-xl sm:rounded-2xl border-2 border-slate-800 text-[13px] sm:text-sm leading-snug flex items-center gap-2.5 sm:gap-3';
         }
       });
 
@@ -4316,19 +4458,20 @@
         const gained = q.reward + bonus;
         gameScore += gained;
 
-        feedbackEl.className = 'mt-4 p-3.5 rounded-2xl border-2 border-green-400 bg-green-950/90 text-green-200 text-sm';
+        feedbackEl.className = 'mt-3 sm:mt-4 p-3 sm:p-3.5 rounded-2xl border-2 border-green-400 bg-green-950/90 text-green-200 text-xs sm:text-sm leading-snug';
         feedbackEl.innerHTML = `<div class="font-black text-green-300 mb-1">✅ 答對了！+HK$ ${gained.toFixed(2)}${bonus > 0 ? ` (含連答獎金 +$${bonus})` : ''} ⚡ 啟動 NITRO！</div><div class="text-xs text-slate-200">${q.explanation || ''}</div>`;
 
         playSuccessSound();
         updateMeterDisplay(false);
         document.getElementById('combo-display').textContent = `${currentCombo} 題`;
 
+        try { feedbackEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_) {}
         quizAutoCloseTimer = setTimeout(() => finishQuizAndResume(true, gained), 1050);
       } else {
         currentCombo = 0;
         gameScore = Math.max(0, gameScore - PENALTY_AMOUNT);
 
-        feedbackEl.className = 'mt-4 p-3.5 rounded-2xl border-2 border-red-400 bg-red-950/90 text-red-200 text-sm';
+        feedbackEl.className = 'mt-3 sm:mt-4 p-3 sm:p-3.5 rounded-2xl border-2 border-red-400 bg-red-950/90 text-red-200 text-xs sm:text-sm leading-snug';
         feedbackEl.innerHTML = `<div class="font-black text-red-300 mb-1">❌ 答錯！正確答案是 [${['A','B','C','D'][q.answer]}] ${escapeHtml(q.options[q.answer])}（扣減 HK$ ${PENALTY_AMOUNT.toFixed(2)}）</div><div class="text-xs text-slate-200">${escapeHtml(q.explanation || '')}</div>`;
 
         recordMistake(q, selectedIdx);
@@ -4336,6 +4479,7 @@
         updateMeterDisplay(true);
         document.getElementById('combo-display').textContent = '0 題';
 
+        try { feedbackEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_) {}
         quizAutoCloseTimer = setTimeout(() => finishQuizAndResume(false, 0), 1750);
       }
     }
@@ -5131,6 +5275,7 @@
         }
       } catch (_) {}
 
+      initMobileUXEnhancements();
       renderLeaderboardTabs();
       renderLeaderboard();
       updateMistakeBadges();
