@@ -3853,7 +3853,7 @@
           legoTaxiGroup.visible = true;
         }
 
-        const touchCruise = joystickState.touchDriveMode ? (joystickState.gestureBoosting ? 1.0 : 0.82) : 0;
+        const touchCruise = joystickState.touchDriveMode ? 1.0 : 0;
         const effectiveThrottle = keys.w ? 1.0 : (!keys.s && !joystickState.gestureBraking ? touchCruise : 0);
 
         if (keys.s) {
