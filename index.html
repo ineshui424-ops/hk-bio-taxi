@@ -297,8 +297,11 @@
             <h2 class="text-xl font-bold text-yellow-400 italic flex items-center gap-2">🏆 車資排行榜 TOP 10</h2>
             <span id="leaderboard-mode-badge" class="text-xs bg-slate-700 text-cyan-300 px-2 py-0.5 rounded font-mono font-bold">LOCAL</span>
           </div>
-          <div id="leaderboard-sync-msg" class="text-[11px] text-cyan-300/90 font-mono mb-2 truncate">📚 準備載入題庫與排行榜...</div>
-          <div class="flex-1 bg-slate-900/90 rounded-2xl p-4 border-2 border-yellow-400/40 overflow-y-auto max-h-64 md:max-h-80 shadow-inner">
+          <div id="leaderboard-sync-msg" class="text-[11px] text-cyan-300/90 font-mono mb-1.5 truncate">📚 準備載入題庫與排行榜...</div>
+          <div id="leaderboard-tabs" class="flex items-center gap-1.5 overflow-x-auto pb-2 mb-1.5">
+            <button type="button" onclick="selectLeaderboardTab('overall')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-yellow-400 text-slate-950 whitespace-nowrap shrink-0 shadow">🏆 總榜</button>
+          </div>
+          <div class="flex-1 bg-slate-900/90 rounded-2xl p-4 border-2 border-yellow-400/40 overflow-y-auto max-h-56 md:max-h-72 shadow-inner">
             <table class="w-full text-left text-xs">
               <thead class="text-cyan-400 border-b border-slate-700">
                 <tr><th class="pb-2">排名</th><th class="pb-2">學生姓名</th><th class="pb-2">單元</th><th class="pb-2 text-right">車資總額</th></tr>
@@ -683,6 +686,9 @@
 
     let questionBank = JSON.parse(JSON.stringify(defaultQuestionBank));
     let cloudLeaderboard = null;
+    let cloudLeaderboardsByChapter = {};
+    let cloudConnected = false;
+    let activeLeaderboardTab = 'overall';
     let sessionMistakes = [];
     let currentMistakeTab = 'session';
     let currentStudent = { email: "", name: "" };
@@ -4363,7 +4369,9 @@
       spawnEndgameConfetti();
       playEndgameFanfare();
       updateMistakeBadges();
-      saveLocalLeaderboardEntry();
+      if (selectedChapterKey !== '__mistakes__') {
+        saveLocalLeaderboardEntry();
+      }
       submitScoreToGAS();
     }
 
@@ -4615,11 +4623,11 @@
 
     function getSeedLeaderboard() {
       return [
-        { name: "陳大文", chapter: "細胞與生命", score: 265.00 },
-        { name: "李小玲", chapter: "酶與代謝", score: 225.00 },
-        { name: "張志豪", chapter: "呼吸與光合", score: 190.00 },
-        { name: "黃宇軒", chapter: "細胞運輸與營養", score: 155.00 },
-        { name: "周美琪", chapter: "協調與平衡", score: 115.00 }
+        { name: "陳大文", chapter: "細胞與生命", chapterKey: "chapter_1", score: 265.00 },
+        { name: "李小玲", chapter: "酶與代謝", chapterKey: "chapter_2", score: 225.00 },
+        { name: "張志豪", chapter: "呼吸與光合", chapterKey: "chapter_3", score: 190.00 },
+        { name: "黃宇軒", chapter: "細胞運輸與營養", chapterKey: "chapter_4", score: 155.00 },
+        { name: "周美琪", chapter: "協調與平衡", chapterKey: "chapter_5", score: 115.00 }
       ];
     }
 
@@ -4637,19 +4645,22 @@
     }
 
     function saveLocalLeaderboardEntry() {
+      if (selectedChapterKey === '__mistakes__') return;
+      const chObj = questionBank[selectedChapterKey] || {};
+      const chShort = chObj.shortTitle || chObj.title || selectedChapterKey;
       const list = loadLeaderboardData();
-      const chShort = questionBank[selectedChapterKey].shortTitle;
       list.push({
         name: currentStudent.name || '無名車手',
         email: currentStudent.email || '',
         chapter: chShort,
+        chapterKey: selectedChapterKey,
         score: Number(gameScore.toFixed(2)),
         isCurrentUser: true
       });
       list.sort((a, b) => b.score - a.score);
-      const top10 = list.slice(0, 10);
+      const capped = list.slice(0, 60);
       try {
-        localStorage.setItem(LEADERBOARD_STORAGE_KEY, JSON.stringify(top10));
+        localStorage.setItem(LEADERBOARD_STORAGE_KEY, JSON.stringify(capped));
       } catch (e) {
         console.warn('Leaderboard save error:', e);
       }
@@ -4819,10 +4830,15 @@
           }
         }
 
-        if (Array.isArray(data.leaderboard) && data.leaderboard.length > 0) {
+        cloudConnected = true;
+        if (Array.isArray(data.leaderboard)) {
           cloudLeaderboard = data.leaderboard;
-          renderLeaderboard();
         }
+        if (data.leaderboardsByChapter && typeof data.leaderboardsByChapter === 'object') {
+          cloudLeaderboardsByChapter = data.leaderboardsByChapter;
+        }
+        renderLeaderboardTabs();
+        renderLeaderboard();
       } catch (err) {
         console.warn('GAS data parse failed, using fallback:', err);
         updateSyncStatusUI('local', `📚 雲端資料異常（${err && err.message ? err.message : '解析錯誤'}），已用離線題庫保底`);
@@ -4834,15 +4850,35 @@
         return;
       }
 
+      const letters = ['A', 'B', 'C', 'D'];
+      const chObj = questionBank[selectedChapterKey] || {};
+      const mistakesPayload = (Array.isArray(sessionMistakes) ? sessionMistakes : []).map(m => {
+        const opts = Array.isArray(m.options) ? m.options : [];
+        const selIdx = Number(m.lastSelectedIdx);
+        const ansIdx = Number(m.answer);
+        return {
+          id: m.id,
+          chapterKey: m.chapterKey || selectedChapterKey,
+          chapterTitle: m.chapterTitle || chObj.title || '生物科',
+          question: m.question || '',
+          selectedLetter: letters[selIdx] || '',
+          correctLetter: letters[ansIdx] || '',
+          selectedText: (selIdx >= 0 && selIdx < opts.length) ? opts[selIdx] : '',
+          correctText: (ansIdx >= 0 && ansIdx < opts.length) ? opts[ansIdx] : ''
+        };
+      });
+
       const payloadStr = JSON.stringify({
         email: currentStudent.email,
         name: currentStudent.name,
         score: Number(gameScore.toFixed(2)),
         chapter: selectedChapterKey,
-        chapterTitle: questionBank[selectedChapterKey].title,
+        chapterTitle: chObj.title || selectedChapterKey || '生物科',
+        mode: selectedChapterKey === '__mistakes__' ? '錯題特訓' : '正式挑戰',
         correctCount: correctCount,
         totalAnswered: totalAnswered,
-        maxCombo: maxCombo
+        maxCombo: maxCombo,
+        mistakes: mistakesPayload
       });
 
       const isHttp = window.location && (window.location.protocol === 'https:' || window.location.protocol === 'http:');
@@ -4856,10 +4892,15 @@
           if (proxyRes.ok) {
             const data = await proxyRes.json();
             if (data && data.status === 'ok') {
-              if (Array.isArray(data.leaderboard) && data.leaderboard.length > 0) {
+              cloudConnected = true;
+              if (Array.isArray(data.leaderboard)) {
                 cloudLeaderboard = data.leaderboard;
-                renderLeaderboard();
               }
+              if (data.leaderboardsByChapter && typeof data.leaderboardsByChapter === 'object') {
+                cloudLeaderboardsByChapter = data.leaderboardsByChapter;
+              }
+              renderLeaderboardTabs();
+              renderLeaderboard();
               return;
             }
           }
@@ -4880,12 +4921,89 @@
       }
     }
 
+    function selectLeaderboardTab(tabKey) {
+      activeLeaderboardTab = tabKey || 'overall';
+      renderLeaderboardTabs();
+      renderLeaderboard();
+    }
+
+    function renderLeaderboardTabs() {
+      const container = document.getElementById('leaderboard-tabs');
+      if (!container) return;
+
+      if (activeLeaderboardTab !== 'overall' && !questionBank[activeLeaderboardTab]) {
+        activeLeaderboardTab = 'overall';
+      }
+
+      const tabs = [{ key: 'overall', label: '🏆 總榜' }];
+      Object.keys(questionBank).forEach(chKey => {
+        if (chKey === '__mistakes__') return;
+        const ch = questionBank[chKey] || {};
+        tabs.push({
+          key: chKey,
+          label: ch.shortTitle || ch.title || chKey
+        });
+      });
+
+      container.innerHTML = tabs.map(t => {
+        const isActive = t.key === activeLeaderboardTab;
+        const cls = isActive
+          ? 'bg-yellow-400 text-slate-950 shadow font-bold'
+          : 'bg-slate-800/90 text-slate-300 hover:bg-slate-700 border border-slate-700 font-semibold';
+        return `<button type="button" onclick="selectLeaderboardTab('${escapeHtml(t.key)}')" class="px-2.5 py-1 rounded-full text-[11px] whitespace-nowrap shrink-0 transition ${cls}">${escapeHtml(t.label)}</button>`;
+      }).join('');
+    }
+
+    function deduplicateBestEntries(list) {
+      const bestMap = {};
+      (Array.isArray(list) ? list : []).forEach(item => {
+        if (!item || !item.name) return;
+        const scoreNum = Number(item.score);
+        if (isNaN(scoreNum)) return;
+        const studentKey = (item.email ? String(item.email).trim().toLowerCase() : '') || String(item.name).trim().toLowerCase();
+        if (!bestMap[studentKey] || scoreNum > Number(bestMap[studentKey].score)) {
+          bestMap[studentKey] = {
+            ...item,
+            score: Number(scoreNum.toFixed(2))
+          };
+        }
+      });
+      return Object.keys(bestMap).map(k => bestMap[k]);
+    }
+
     function renderLeaderboard() {
       const body = document.getElementById('leaderboard-body');
-      const source = (Array.isArray(cloudLeaderboard) && cloudLeaderboard.length > 0)
-        ? cloudLeaderboard
-        : loadLeaderboardData();
-      const data = [...source].sort((a, b) => b.score - a.score).slice(0, 10);
+      if (!body) return;
+
+      let source = [];
+      if (cloudConnected) {
+        if (activeLeaderboardTab === 'overall') {
+          source = Array.isArray(cloudLeaderboard) ? cloudLeaderboard : [];
+        } else {
+          source = (cloudLeaderboardsByChapter && Array.isArray(cloudLeaderboardsByChapter[activeLeaderboardTab]))
+            ? cloudLeaderboardsByChapter[activeLeaderboardTab]
+            : [];
+        }
+      } else {
+        const localAll = loadLeaderboardData();
+        if (activeLeaderboardTab === 'overall') {
+          source = deduplicateBestEntries(localAll);
+        } else {
+          const chObj = questionBank[activeLeaderboardTab] || {};
+          const chShort = chObj.shortTitle || '';
+          const filtered = localAll.filter(d => d.chapterKey === activeLeaderboardTab || (!d.chapterKey && chShort && d.chapter === chShort));
+          source = deduplicateBestEntries(filtered);
+        }
+      }
+
+      const data = [...source].sort((a, b) => Number(b.score) - Number(a.score)).slice(0, 10);
+      if (data.length === 0) {
+        const emptyLabel = activeLeaderboardTab === 'overall'
+          ? '暫無挑戰紀錄，快做第一位生物科車神！'
+          : '暫無此單元挑戰紀錄，快做第一位單元車神！';
+        body.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-500">${emptyLabel}</td></tr>`;
+        return;
+      }
 
       body.innerHTML = data.map((d, idx) => {
         const rank = idx + 1;
@@ -4918,6 +5036,7 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
+      renderLeaderboardTabs();
       renderLeaderboard();
       updateMistakeBadges();
       syncFromGoogleSheet();
