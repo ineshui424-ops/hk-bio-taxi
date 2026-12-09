@@ -395,6 +395,7 @@
               <button type="button" id="demo-play-btn" onclick="startDemoPlay()" title="朋友試玩 / Demo 模式（不上榜・免校內電郵）" class="bg-cyan-950/90 hover:bg-cyan-800 text-cyan-200 border border-cyan-400/70 px-2.5 sm:px-3 py-1.5 rounded-lg font-bold transition cursor-pointer">⚡ Demo</button>
               <button type="button" id="home-mistakes-btn" onclick="openMistakesModal('all')" class="bg-rose-900/70 hover:bg-rose-700 text-rose-200 border border-rose-500/60 px-2.5 py-1.5 rounded-lg font-bold transition cursor-pointer">📓 錯題簿 (0)</button>
               <button type="button" id="home-mp3-btn" onclick="triggerMP3Upload()" class="bg-purple-900/70 hover:bg-purple-700 text-purple-200 border border-purple-400/60 px-2.5 py-1.5 rounded-lg font-bold transition cursor-pointer">🎵 匯入本機MP3</button>
+              <button type="button" id="auth-bgm-toggle-btn" onclick="toggleAuthMusic(event)" title="切換登入畫面背景音樂" class="bg-slate-800/90 hover:bg-slate-700 text-cyan-200 border border-slate-600 px-2.5 py-1.5 rounded-lg font-bold transition cursor-pointer">🔊 音樂：開</button>
             </div>
             <span class="desktop-only-inline text-slate-400 text-[11px]">操作：WASD / 方向鍵 / E 上車</span>
             <span class="touch-only-inline text-slate-400 text-[11px]">📱 單手拖動虛擬搖桿即可駕駛</span>
@@ -776,6 +777,8 @@
        2. WEB AUDIO ENGINE (SFX 完整保留) + YOUTUBE BGM (林子祥《敢愛敢做》+ 自動保底)
        ========================================================================= */
     const BGM_YOUTUBE_ID = "BiONpDitGbU";
+    const AUTH_BGM_YOUTUBE_ID = "rzUOHf8UXoQ";
+    const AUTH_BGM_START_SEC = 64;
 
     let audioCtx = null;
     let audioReady = false;
@@ -797,7 +800,12 @@
     let ytPlayerReady = false;
     let ytBgmActive = false;
     let ytBgmFailed = false;
+    const ytBgmFailedByMode = { auth: false, game: false };
+    let ytLoadedTrackMode = 'auth';
+    let authMusicUnlocked = false;
+    let authMusicEnabled = true;
     let ytFallbackTimer = null;
+    let ytFallbackTimerMode = null;
     let ytErrorReason = '';
 
     let localMp3Url = null;
@@ -894,15 +902,14 @@
     }
 
     function createYouTubePlayer() {
-      if (ytPlayer || ytBgmFailed || !window.YT || !window.YT.Player) return;
+      if (ytPlayer || !window.YT || !window.YT.Player) return;
       try {
         const playerVars = {
           autoplay: 0,
           controls: 1,
           disablekb: 1,
           fs: 0,
-          loop: 1,
-          playlist: BGM_YOUTUBE_ID,
+          start: AUTH_BGM_START_SEC,
           modestbranding: 1,
           playsinline: 1,
           rel: 0
@@ -911,10 +918,11 @@
           playerVars.origin = window.location.origin;
         }
 
+        ytLoadedTrackMode = 'auth';
         ytPlayer = new window.YT.Player('yt-bgm-player', {
           height: '96',
           width: '176',
-          videoId: BGM_YOUTUBE_ID,
+          videoId: AUTH_BGM_YOUTUBE_ID,
           playerVars: playerVars,
           events: {
             onReady: function () {
@@ -926,19 +934,25 @@
               if (event.data === window.YT.PlayerState.PLAYING) {
                 ytBgmActive = true;
                 ytBgmFailed = false;
+                ytBgmFailedByMode[ytLoadedTrackMode] = false;
                 clearTimeout(ytFallbackTimer);
                 ytFallbackTimer = null;
+                ytFallbackTimerMode = null;
                 updateBGMIndicator('youtube');
-                setYtWrapVisible(shouldPlayBGM());
+                setYtWrapVisible(getDesiredBgmMode() !== 'none');
               } else if (event.data === window.YT.PlayerState.ENDED) {
-                if (shouldPlayBGM() && ytPlayerReady && !localMp3Active) {
-                  ytPlayer.playVideo();
+                const mode = getDesiredBgmMode();
+                if (mode !== 'none' && ytPlayerReady && !localMp3Active) {
+                  try {
+                    ytPlayer.seekTo(mode === 'auth' ? AUTH_BGM_START_SEC : 0, true);
+                    ytPlayer.playVideo();
+                  } catch (_) {}
                 }
               }
             },
             onError: function (event) {
               const code = event && event.data;
-              console.warn('YouTube BGM fallback triggered, error code:', code);
+              console.warn('YouTube BGM fallback triggered, error code:', code, 'mode:', ytLoadedTrackMode);
               if (code === 101 || code === 150) {
                 ytErrorReason = 'YouTube 原片禁止外部嵌入';
               } else if (code === 153) {
@@ -946,10 +960,12 @@
               } else {
                 ytErrorReason = `YouTube 錯誤(${code || '?'})`;
               }
-              ytBgmFailed = true;
+              ytBgmFailedByMode[ytLoadedTrackMode] = true;
+              ytBgmFailed = Boolean(ytBgmFailedByMode[ytLoadedTrackMode]);
               ytBgmActive = false;
               clearTimeout(ytFallbackTimer);
               ytFallbackTimer = null;
+              ytFallbackTimerMode = null;
               setYtWrapVisible(false);
               updateBGMIndicator('fallback');
             }
@@ -958,21 +974,70 @@
       } catch (e) {
         console.warn('YouTube Player init failed:', e);
         ytBgmFailed = true;
+        ytBgmFailedByMode.auth = true;
+        ytBgmFailedByMode.game = true;
         ytErrorReason = 'YouTube 初始化失敗';
         updateBGMIndicator('fallback');
       }
     }
 
-    function shouldPlayBGM() {
+    function updateAuthMusicButtonUI() {
+      const btn = document.getElementById('auth-bgm-toggle-btn');
+      if (!btn) return;
+      if (authMusicEnabled && !isMuted) {
+        btn.textContent = '🔊 音樂：開';
+        btn.className = 'bg-slate-800/90 hover:bg-slate-700 text-cyan-200 border border-cyan-500/50 px-2.5 py-1.5 rounded-lg font-bold transition cursor-pointer';
+      } else {
+        btn.textContent = '🔇 音樂：關';
+        btn.className = 'bg-slate-900/90 hover:bg-slate-800 text-slate-400 border border-slate-700 px-2.5 py-1.5 rounded-lg font-bold transition cursor-pointer';
+      }
+    }
+
+    function toggleAuthMusic(ev) {
+      if (ev && typeof ev.stopPropagation === 'function') ev.stopPropagation();
+      authMusicUnlocked = true;
+      authMusicEnabled = !authMusicEnabled;
+      updateAuthMusicButtonUI();
+      if (authMusicEnabled && !ytApiRequested) {
+        initYouTubeBGM();
+      }
+      syncBGMState();
+    }
+
+    function shouldPlayGameplayBGM() {
       const hud = document.getElementById('hud-container');
       return Boolean(hud && !hud.classList.contains('hidden') && !isGamePaused);
     }
 
+    function shouldPlayBGM() {
+      return shouldPlayGameplayBGM();
+    }
+
+    function shouldPlayAuthBGM() {
+      const authModal = document.getElementById('auth-modal');
+      return Boolean(
+        authModal &&
+        !authModal.classList.contains('hidden') &&
+        authMusicEnabled &&
+        authMusicUnlocked &&
+        !isMuted
+      );
+    }
+
+    function getDesiredBgmMode() {
+      if (shouldPlayGameplayBGM()) return 'game';
+      if (shouldPlayAuthBGM()) return 'auth';
+      return 'none';
+    }
+
     function syncBGMState() {
-      const wantPlay = shouldPlayBGM();
+      updateAuthMusicButtonUI();
+      const wantGame = shouldPlayGameplayBGM();
+      const targetMode = getDesiredBgmMode();
+      const wantPlay = targetMode !== 'none';
       const localAudio = document.getElementById('local-bgm-audio');
       const mp3Vol = isQuizOpen ? 0.03 : 0.24;
-      const ytVol = isQuizOpen ? 3 : 24;
+      const ytVol = targetMode === 'auth' ? 18 : (isQuizOpen ? 3 : 24);
 
       if (externalTabBgm) {
         setYtWrapVisible(false);
@@ -980,7 +1045,7 @@
         return;
       }
 
-      // 1. 若用戶匯入了本機 MP3，最優先播本機 MP3（答題時輕聲續播不中斷）
+      // 1. 若用戶匯入了本機 MP3，遊戲中優先播本機 MP3（大廳靜音等進入賽道再開播）
       if (localMp3Active && localAudio && localMp3Url) {
         setYtWrapVisible(false);
         if (ytPlayerReady && ytPlayer) {
@@ -988,7 +1053,7 @@
         }
         localAudio.muted = isMuted;
         localAudio.volume = mp3Vol;
-        if (wantPlay) {
+        if (wantGame) {
           if (localAudio.paused) localAudio.play().catch(() => {});
         } else {
           localAudio.pause();
@@ -997,10 +1062,17 @@
         return;
       }
 
-      // 2. 嘗試播 YouTube 串流《敢愛敢做》（答題時降聲不斷播，避免頻繁停開重緩衝）
-      setYtWrapVisible(wantPlay && !ytBgmFailed);
+      const modeFailed = wantPlay ? Boolean(ytBgmFailedByMode[targetMode]) : false;
+      ytBgmFailed = modeFailed;
+      setYtWrapVisible(wantPlay && !modeFailed);
 
-      if (ytPlayerReady && ytPlayer && !ytBgmFailed) {
+      if (ytFallbackTimer && ytFallbackTimerMode !== targetMode) {
+        clearTimeout(ytFallbackTimer);
+        ytFallbackTimer = null;
+        ytFallbackTimerMode = null;
+      }
+
+      if (ytPlayerReady && ytPlayer && !modeFailed) {
         try {
           if (isMuted) {
             ytPlayer.mute();
@@ -1010,45 +1082,61 @@
           }
 
           if (wantPlay) {
-            const pState = (typeof ytPlayer.getPlayerState === 'function') ? ytPlayer.getPlayerState() : -1;
-            if (pState !== 1) {
-              ytPlayer.playVideo();
+            if (ytLoadedTrackMode !== targetMode) {
+              ytLoadedTrackMode = targetMode;
+              ytBgmActive = false;
+              ytPlayer.loadVideoById({
+                videoId: targetMode === 'auth' ? AUTH_BGM_YOUTUBE_ID : BGM_YOUTUBE_ID,
+                startSeconds: targetMode === 'auth' ? AUTH_BGM_START_SEC : 0
+              });
+            } else {
+              const pState = (typeof ytPlayer.getPlayerState === 'function') ? ytPlayer.getPlayerState() : -1;
+              if (pState !== 1) {
+                ytPlayer.playVideo();
+              }
             }
             if (!ytBgmActive && !ytFallbackTimer) {
+              const watchedMode = targetMode;
+              ytFallbackTimerMode = watchedMode;
               ytFallbackTimer = setTimeout(() => {
-                if (!ytBgmActive && shouldPlayBGM() && !localMp3Active) {
+                if (!ytBgmActive && getDesiredBgmMode() === watchedMode && !localMp3Active) {
+                  ytBgmFailedByMode[watchedMode] = true;
                   ytBgmFailed = true;
                   ytErrorReason = ytErrorReason || 'YouTube 無法播放';
                   setYtWrapVisible(false);
                   updateBGMIndicator('fallback');
                 }
-              }, 4500);
+              }, 5000);
             }
           } else {
             ytPlayer.pauseVideo();
           }
         } catch (e) {
+          if (wantPlay) ytBgmFailedByMode[targetMode] = true;
           ytBgmFailed = true;
           updateBGMIndicator('fallback');
         }
-      } else if (wantPlay && ytBgmFailed) {
+      } else if (wantPlay && modeFailed) {
         updateBGMIndicator('fallback');
       } else if (wantPlay && !ytFallbackTimer && !ytBgmActive) {
+        const watchedMode = targetMode;
+        ytFallbackTimerMode = watchedMode;
         ytFallbackTimer = setTimeout(() => {
-          if (!ytBgmActive && shouldPlayBGM() && !localMp3Active) {
+          if (!ytBgmActive && getDesiredBgmMode() === watchedMode && !localMp3Active) {
+            ytBgmFailedByMode[watchedMode] = true;
             ytBgmFailed = true;
             ytErrorReason = ytErrorReason || 'YouTube 連線逾時';
             setYtWrapVisible(false);
             updateBGMIndicator('fallback');
           }
-        }, 4500);
+        }, 5000);
       }
 
       if (isMuted) {
         updateBGMIndicator('muted');
-      } else if (ytBgmActive && !ytBgmFailed) {
+      } else if (ytBgmActive && !modeFailed) {
         updateBGMIndicator('youtube');
-      } else if (ytBgmFailed) {
+      } else if (modeFailed) {
         updateBGMIndicator('fallback');
       }
     }
@@ -4335,9 +4423,9 @@
         timerInterval = null;
       }
       muteEngineNow();
-      syncBGMState();
       document.getElementById('chapter-modal').classList.add('hidden');
       document.getElementById('auth-modal').classList.remove('hidden');
+      syncBGMState();
     }
 
     function inferChapterLang(chKey, ch) {
@@ -5660,6 +5748,23 @@
       updateMistakeBadges();
       syncFromGoogleSheet();
       initYouTubeBGM();
+      updateAuthMusicButtonUI();
+
+      // Unlock lobby music on first user gesture anywhere in the login screen (required by browser autoplay policy)
+      const unlockLobbyAudio = (ev) => {
+        if (ev && ev.target && typeof ev.target.closest === 'function' && ev.target.closest('#auth-bgm-toggle-btn')) return;
+        const authModal = document.getElementById('auth-modal');
+        if (!authModal || authModal.classList.contains('hidden')) return;
+        if (!authMusicUnlocked) {
+          authMusicUnlocked = true;
+          initYouTubeBGM();
+          syncBGMState();
+        } else if (authMusicEnabled && ytPlayerReady && ytPlayer && !ytBgmActive && !ytBgmFailedByMode.auth) {
+          syncBGMState();
+        }
+      };
+      document.addEventListener('pointerdown', unlockLobbyAudio, { passive: true });
+      document.addEventListener('keydown', unlockLobbyAudio, { passive: true });
     });
   </script>
 </body>
