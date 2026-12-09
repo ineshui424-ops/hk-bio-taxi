@@ -317,6 +317,13 @@
                 <input type="text" id="input-name" required maxlength="24" placeholder="例：4A05 陳大文（班別＋姓名）" class="crazy-input w-full rounded-xl px-3 sm:px-4 py-2 sm:py-2.5 text-base sm:text-sm">
                 <p class="text-[11px] text-slate-400 mt-1 leading-tight">💡 請填「班別學號＋真實姓名」，方便老師於成績及錯題系統識別</p>
               </div>
+              <div class="flex items-center justify-between gap-2 bg-slate-900/80 border border-slate-700/90 rounded-xl px-3 py-2">
+                <span class="text-xs font-bold text-cyan-300 shrink-0">🌐 題庫語言</span>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" id="auth-lang-zh" onclick="setQuestionLang('zh')" class="px-3 py-1 rounded-lg text-xs font-black bg-yellow-400 text-slate-950 shadow cursor-pointer transition">中文</button>
+                  <button type="button" id="auth-lang-en" onclick="setQuestionLang('en')" class="px-3 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 border border-slate-600 hover:bg-slate-700 cursor-pointer transition">English</button>
+                </div>
+              </div>
               <button type="submit" class="crazy-btn w-full text-base sm:text-xl lg:text-2xl py-2.5 sm:py-3 px-3 sm:px-4 rounded-xl transition tracking-wide uppercase mt-1 whitespace-nowrap">
                 START GAME 踩油門出發 🚖💨
               </button>
@@ -375,8 +382,12 @@
           <p class="text-slate-300 text-xs mb-2">選擇 HKDSE 考核主題以展開 60 秒積木軌道競速</p>
           <div id="chapter-demo-banner" class="hidden mb-2 mx-auto max-w-xl px-3 py-1.5 rounded-xl bg-cyan-950/85 border border-cyan-400/60 text-cyan-200 text-xs font-bold">⚡ Demo 模式進行中（成績不會計入排行榜及老師統計）</div>
           <p id="chapter-sync-status" class="text-[11px] text-cyan-300 font-mono mb-3">📚 使用內建離線題庫（即時可玩）</p>
-          <div class="mb-3 max-w-md w-full mx-auto">
-            <input type="text" id="chapter-search-input" oninput="filterChapterList(this.value)" placeholder="🔍 搜尋單元名稱或關鍵字..." class="crazy-input w-full rounded-xl px-4 py-2 text-xs sm:text-sm">
+          <div class="mb-3 max-w-2xl w-full mx-auto flex flex-wrap sm:flex-nowrap items-center gap-2">
+            <div class="flex items-center gap-1 bg-slate-900/90 border border-slate-700 rounded-xl p-1 shrink-0 mx-auto sm:mx-0">
+              <button type="button" id="chapter-lang-zh" onclick="setQuestionLang('zh')" class="px-3 py-1.5 rounded-lg text-xs font-black bg-yellow-400 text-slate-950 shadow cursor-pointer transition">中文題庫</button>
+              <button type="button" id="chapter-lang-en" onclick="setQuestionLang('en')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-transparent text-slate-300 hover:bg-slate-800 cursor-pointer transition">English</button>
+            </div>
+            <input type="text" id="chapter-search-input" oninput="filterChapterList(this.value)" placeholder="🔍 搜尋單元名稱或關鍵字..." class="crazy-input flex-1 min-w-0 rounded-xl px-4 py-2 text-xs sm:text-sm">
           </div>
           <div id="chapter-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-[52dvh] overflow-y-auto pr-1 text-left"></div>
           <div class="mt-4 pt-2 border-t border-slate-800/80 flex flex-wrap gap-3 justify-between items-center">
@@ -658,39 +669,73 @@
 
     const defaultQuestionBank = {
       "chapter_1": {
-        "shortTitle": "探究與細胞",
-        "title": "單元一：科學探究與細胞生命基礎",
+        "shortTitle": "生物學入門",
+        "title": "單元一：生物學入門",
+        "lang": "zh",
         "questions": [
-          { "id": 101, "question": "在過氧化氫酶實驗中，「釋出的氣體使有餘燼的木條重燃」屬於哪一項？", "options": ["實驗觀察", "實驗推論", "科學假設", "控制變量"], "answer": 0, "reward": 30, "explanation": "能直接用感官或儀器見到的現象（如木條重燃、氣泡出現）屬觀察；推斷「釋出氧氣」或「含酶」才屬推論。" },
-          { "id": 102, "question": "將豬肝加入過氧化氫後出現氣泡，志光指「反應釋出了氧氣」。這句話屬於？", "options": ["實驗觀察", "實驗推論", "自變量", "實驗步驟"], "answer": 1, "reward": 30, "explanation": "肉眼只能觀察到無色氣泡，不能直接看出氣體是氧氣，必須靠木條重燃來「推論」出氧氣。" },
-          { "id": 103, "question": "用卡尺在指尖、手心及上臂逐次縮短距離測兩點觸覺時，「自變量」是什麼？", "options": ["測試的皮膚部位", "卡尺縮短的距離", "感受到一點的最小距離", "測試對象的年齡"], "answer": 0, "reward": 35, "explanation": "實驗者主動更改比較的條件是「不同皮膚部位」（1個自變量）；調整卡尺只是尋找閾值的量度步驟。" },
-          { "id": 104, "question": "進行皮膚兩點辨別測試時，為何可根據最短分辨距離推算觸覺感受器密度？", "options": ["皮膚表面越厚越敏感", "兩點觸覺由兩個沒有重疊的感受器產生", "手指尖沒有痛覺感受器", "卡尺溫度會刺激神經"], "answer": 1, "reward": 35, "explanation": "兩點必須分別刺激兩個互不重疊的感受野／感受器，大腦才分辨到兩點，這是測試的根本假設。" },
-          { "id": 105, "question": "兩點觸覺測試期間，隨機將卡尺調至 0 mm 確認測試對象只感到一點，目的為何？", "options": ["確保量度的有效性", "減少儀器讀數誤差", "增加受試者感受器數目", "縮短實驗總時間"], "answer": 0, "reward": 35, "explanation": "隨機加入 0 mm 測試可防止受試者心理預期而胡亂回答「兩點」，確保量度結果有效（Validity）。" },
-          { "id": 106, "question": "比較藥物療效時，讓對照組服用外觀相同的「安慰劑」（不含藥物），主要目的是？", "options": ["消除心理因素造成的偏差", "加快實驗組藥物吸收", "減少實驗樣本數目", "測試藥物的毒性"], "answer": 0, "reward": 30, "explanation": "安慰劑對照組能排除受試者因心理作用覺得好轉的影響，確保結果由藥物引起。" },
-          { "id": 107, "question": "在光學顯微鏡下見到字母「p」向右上方移動，其實原本的玻片樣本是？", "options": ["「d」向左下方移動", "「b」向右上方移動", "「q」向左上方移動", "「d」向右上方移動"], "answer": 0, "reward": 35, "explanation": "光學顯微鏡呈上下左右完全顛倒的倒立實像，「p」倒轉 180° 變成「d」，移動方向亦相反。" },
-          { "id": 108, "question": "使用 10× 目鏡和 40× 物鏡觀察細胞時，影像的總放大率是多少？", "options": ["50 倍", "400 倍", "4 倍", "4000 倍"], "answer": 1, "reward": 20, "explanation": "總放大率 = 目鏡放大率 × 物鏡放大率 = 10 × 40 = 400 倍。" },
-          { "id": 109, "question": "從低倍鏡轉用高倍鏡觀察細胞後，視野通常會有什麼變化？", "options": ["變亮，看到的細胞數目增加", "變暗，看到的細胞數目減少", "變亮，看到的細胞體積變小", "清晰度自動增加，不需調焦"], "answer": 1, "reward": 25, "explanation": "高倍鏡進光量減少故視野較暗，視野範圍變窄所以看到的細胞數目變少但細胞顯得更大。" },
-          { "id": 110, "question": "要觀察只有約 100 納米大小的病毒立體結構，必須使用哪種儀器？", "options": ["光學顯微鏡", "放大鏡", "電子顯微鏡", "解剖顯微鏡"], "answer": 2, "reward": 25, "explanation": "電子顯微鏡解像度遠高於光學顯微鏡，能觀察病毒及細微細胞器（如核糖體）。" },
-          { "id": 111, "question": "含羞草葉片受觸碰後迅速合攏，這主要展示生物的哪項基本特徵？", "options": ["感應性（對刺激作出反應）", "生殖作用", "排泄作用", "同化作用"], "answer": 0, "reward": 20, "explanation": "生物能探測環境變化並作出反應以避開傷害或提高生存機會，稱為感應性。" },
-          { "id": 112, "question": "人體透過呼吸作用呼出二氧化碳及排尿帶走尿素，這個排出代謝廢物的過程是？", "options": ["排遺", "排泄", "同化", "分泌"], "answer": 1, "reward": 25, "explanation": "排泄是清除體內「代謝廢物」（如尿素、CO₂）；排遺則是排出未消化的食物殘渣（糞便）。" },
-          { "id": 113, "question": "葉綠素分子核心不可缺少哪一種無機離子？", "options": ["鐵離子 (Fe²⁺)", "鈣離子 (Ca²⁺)", "鎂離子 (Mg²⁺)", "硝酸根離子 (NO₃⁻)"], "answer": 2, "reward": 25, "explanation": "植物需要鎂離子合成葉綠素；缺鎂會令葉片變黃，影響光合作用。" },
-          { "id": 114, "question": "構成紅血球內血紅蛋白以攜帶氧氣的關鍵無機離子是？", "options": ["鐵離子 (Fe²⁺)", "鎂離子 (Mg²⁺)", "鈉離子 (Na⁺)", "鉀離子 (K⁺)"], "answer": 0, "reward": 25, "explanation": "Fe²⁺ 是血紅蛋白的成分，缺乏鐵質會導致貧血，降低血液運氧能力。" },
-          { "id": 115, "question": "下列哪一種多糖主要作為植物細胞壁的結構材料？", "options": ["澱粉", "肝糖原", "纖維素", "蔗糖"], "answer": 2, "reward": 20, "explanation": "纖維素構成植物細胞壁提供機械支持；澱粉和肝糖原則分別是植物和動物的能量貯存物。" },
-          { "id": 116, "question": "細胞膜最基本的脂質雙分子層是由哪種分子構成？", "options": ["甘油三酯", "磷脂", "膽固醇", "脂肪酸"], "answer": 1, "reward": 25, "explanation": "磷脂具親水頭部與疏水尾部，在水中自動排列成雙分子層形成細胞膜。" },
-          { "id": 117, "question": "動物細胞與植物細胞都擁有，並負責控制物質進出細胞的構造是？", "options": ["細胞壁", "細胞膜", "大液泡", "葉綠體"], "answer": 1, "reward": 20, "explanation": "所有細胞均具具選擇透性的細胞膜；細胞壁、大液泡及葉綠體則並非動物細胞所有。" },
-          { "id": 118, "question": "哪一種細胞器是細胞進行需氧呼吸並產生大量 ATP 的主要場所？", "options": ["高爾基體", "滑面內質網", "線粒體", "核糖體"], "answer": 2, "reward": 20, "explanation": "線粒體為細胞提供能量；能量需求高的細胞（如心肌細胞、精子）線粒體特別豐富。" },
-          { "id": 119, "question": "在粗糙內質網表面附著的「核糖體」主要負責合成什麼物質？", "options": ["磷脂", "蛋白質", "纖維素", "核酸"], "answer": 1, "reward": 25, "explanation": "核糖體是蛋白質合成的場所；附在粗糙內質網的核糖體多合成運出細胞的蛋白或膜蛋白。" },
-          { "id": 120, "question": "原核細胞（如細菌）與真核細胞最主要的區別是什麼？", "options": ["原核細胞沒有核糖體", "原核細胞沒有遺傳物質 DNA", "原核細胞沒有核膜包圍的細胞核", "原核細胞沒有細胞膜"], "answer": 2, "reward": 25, "explanation": "原核細胞有 DNA 及核糖體，但缺乏核膜及線粒體、葉綠體等膜狀細胞器。" },
-          { "id": 121, "question": "夏天踢波爆汗後靠汗水蒸發降溫，這利用了水的哪項重要特性？", "options": ["高汽化潛熱", "低表面張力", "是良好溶劑", "無色透明"], "answer": 0, "reward": 25, "explanation": "水具有高汽化潛熱，蒸發少量汗液即可從皮膚帶走大量熱能，有效降溫。" },
-          { "id": 122, "question": "打邊爐時生雞蛋蛋白遇熱變成白色固體，原因是蛋白質發生了什麼變化？", "options": ["水解成葡萄糖", "受熱變性改變立體結構", "合成了新脂質", "水分完全蒸發"], "answer": 1, "reward": 25, "explanation": "高溫破壞維持蛋白質三維形狀的化學鍵，使其變性凝固且不可逆轉。" },
-          { "id": 123, "question": "冬眠中的北極熊主要靠分解體內厚脂肪提供能量，因為同等質量的脂肪較碳水化合物？", "options": ["含能量約高兩倍且不吸水", "更易溶於血液中", "可直接代替水分", "不需要氧氣就能完全氧化"], "answer": 0, "reward": 30, "explanation": "脂質的產能密度約為碳水化合物的兩倍，且不溶於水，適合長期高效貯存能量。" },
-          { "id": 124, "question": "人類成熟紅血球呈雙凹盤狀且「沒有細胞核」，這樣設計對身體有什麼好處？", "options": ["騰出更多空間盛載血紅蛋白運氧", "方便紅血球自行分裂增殖", "可以自行進行光合作用", "減少在微血管的壽命"], "answer": 0, "reward": 30, "explanation": "成熟紅血球捨棄細胞核以容納更多血紅蛋白，雙凹形亦增大表面積與體積比，加快氣體交換。" },
-          { "id": 125, "question": "製作洋蔥表皮臨時裝片時滴加「碘液」染色，在顯微鏡下最易看清哪種構造？", "options": ["線粒體", "細胞核（與澱粉粒）", "高爾基體", "核糖體"], "answer": 1, "reward": 25, "explanation": "碘液會將細胞核染成較深的黃褐色（若有澱粉則呈藍黑色），令原本透明的細胞核更易辨認。" }
+          { "id": 101, "question": "呼氣時排出肺內二氧化碳，這屬於哪個生命過程？", "options": ["感應性", "攝食", "生長", "排泄"], "answer": 3, "reward": 25, "explanation": "二氧化碳是代謝廢物，排出體外屬排泄。" },
+          { "id": 102, "question": "生物保持身體內在環境穩定的過程稱為？", "options": ["體內平衡", "感應性", "營養", "生殖"], "answer": 0, "reward": 20, "explanation": "體內平衡確保細胞處於穩定環境以正常運作。" },
+          { "id": 103, "question": "生物探測環境刺激並作出反應的能力稱為？", "options": ["感應性", "體內平衡", "排泄", "呼吸作用"], "answer": 0, "reward": 20, "explanation": "感應性有助生物覓食、避險及尋找配偶。" },
+          { "id": 104, "question": "下列哪個生命過程在植物進行，但不在動物進行？", "options": ["呼吸作用", "排泄", "光合作用", "生殖"], "answer": 2, "reward": 20, "explanation": "植物藉光合作用自製食物，動物則靠攝食。" },
+          { "id": 105, "question": "機械人索菲亞能對話和走路，但仍不屬生物，因她不會？", "options": ["探測刺激", "作出反應", "產生動作", "生殖、生長及呼吸作用"], "answer": 3, "reward": 30, "explanation": "索菲亞不會生殖、生長、獲取食物及呼吸作用。" },
+          { "id": 106, "question": "為何生物學家認為病毒「介乎生物與非生物之間」？", "options": ["能進行光合作用", "進入活細胞後才能繁殖", "只能在空氣中繁殖", "只由無機物組成"], "answer": 1, "reward": 30, "explanation": "病毒在活細胞外無生物特徵，進入活細胞後才能大量繁殖。" },
+          { "id": 107, "question": "食物經細胞的呼吸作用分解，主要目的是？", "options": ["釋出能量供生命功能使用", "排出未消化的殘渣", "停止身體繼續生長", "直接產生環境刺激"], "answer": 0, "reward": 25, "explanation": "呼吸作用分解食物釋出能量，維持生殖等重要功能。" },
+          { "id": 108, "question": "美琪觀察喜鵲，下列哪項「不是」觀察結果？", "options": ["身長 45 cm", "發出「喳喳喳」聲", "攝食昆蟲和果實", "在文化中象徵好運"], "answer": 3, "reward": 25, "explanation": "觀察須經感官或儀器直接所得，「象徵好運」屬文化詮釋。" },
+          { "id": 109, "question": "下列哪項科學探究「不需要」提出假說？", "options": ["為何新鮮菠蘿阻礙啫喱凝固", "米粒能否加快木瓜成熟", "過去 10 年中華白海豚數量變化", "蝙蝠在黑暗中靠甚麼避開障礙"], "answer": 2, "reward": 35, "explanation": "無須解釋現象成因、只統計數量變化的探究不需假說。" },
+          { "id": 110, "question": "關於科學方法中的「假說」，下列哪項正確？", "options": ["不必接受實驗驗證", "是可驗證、嘗試解釋問題的答案", "只在得出結論後寫出", "與實驗設計毫無關係"], "answer": 1, "reward": 30, "explanation": "假說必須是可驗證的合理解釋，再用「如果⋯便會⋯」作預測。" },
+          { "id": 111, "question": "設計「公平測試」時，實驗者應改變多少個自變量？", "options": ["只有一個，其餘變量不變", "越多越好以節省時間", "至少兩個以便互相比較", "零個，全部變量完全相同"], "answer": 0, "reward": 25, "explanation": "自變量只可有一個，控制變量須不變，以確保結果由它引起。" },
+          { "id": 112, "question": "把白醋灑在蘋果片防變褐，下列哪項最適合作對照？", "options": ["把蘋果片放置 60 分鐘", "改用梨切片並灑白醋", "以蒸餾水代替白醋灑在蘋果片", "改用原個未切蘋果"], "answer": 2, "reward": 30, "explanation": "對照組欠缺要探究的因素（白醋），以蒸餾水代替。" },
+          { "id": 113, "question": "比較不同牌子洗衣粉清潔效果，哪些是控制變量？ (1)牌子 (2)浸泡時間 (3)溶液體積", "options": ["只有 (1)", "只有 (1) 和 (2)", "只有 (2) 和 (3)", "(1)、(2) 和 (3)"], "answer": 2, "reward": 35, "explanation": "牌子是自變量；浸泡時間與溶液體積須不變，屬控制變量。" },
+          { "id": 114, "question": "探究米粒能否加快木瓜成熟，實驗中的「因變量」是？", "options": ["容器內有沒有米粒", "木瓜的成熟速度", "木瓜起始的成熟度", "透明容器的大小"], "answer": 1, "reward": 35, "explanation": "因變量是「木瓜的成熟速度」，每天觀察變黃程度則是量度方法。" },
+          { "id": 115, "question": "科學探究設計中的「假設」（assumption）是指？", "options": ["獲廣泛認同的科學理論", "「如果⋯便會⋯」的預測", "重複實驗後的最終結論", "設計時作出、未經驗證的觀點"], "answer": 3, "reward": 30, "explanation": "假設是設計時作出的未驗證觀點（如假設兩木瓜完全相同）。" },
+          { "id": 116, "question": "木瓜放進半滿米粒後，為何對照組空容器宜加膠珠？", "options": ["為對照木瓜提供水分", "使兩組木瓜同樣變黃", "確保兩組容器空氣體積一致", "加快對照木瓜的呼吸"], "answer": 2, "reward": 35, "explanation": "膠珠排除「容器內空氣體積差別」對成熟速度的影響。" },
+          { "id": 117, "question": "為減少判斷「木瓜變黃程度」的主觀性，可怎樣改良？", "options": ["減少實驗樣本數目", "用不同深淺黃色卡紙作參考", "刪除異常的實驗數據", "每日把木瓜切開觀察"], "answer": 1, "reward": 30, "explanation": "用色卡參考或多人觀察可減少主觀誤差，提高準確性。" },
+          { "id": 118, "question": "若實驗結果與預測不符，假說「被證偽」時應怎樣做？", "options": ["改寫數據迎合預測", "直接把假說稱為理論", "刪除對照組重新計算", "修訂假說或提出新假說"], "answer": 3, "reward": 25, "explanation": "假說不成立時須修訂或重提新假說；獲廣泛證實才成理論。" },
+          { "id": 119, "question": "雷迪實驗中一個肉塊瓶不蓋，另一個蓋紗布。其「自變量」是？", "options": ["肉塊的重量", "蒼蠅能否接觸肉塊", "瓶內有沒有空氣", "瓶子的大小"], "answer": 1, "reward": 30, "explanation": "紗布把蒼蠅與肉塊隔離，故自變量是蒼蠅能否接觸肉塊。" },
+          { "id": 120, "question": "雷迪質疑流傳千年的「自然發生」並實驗求證，展示哪項科學本質？", "options": ["合理的懷疑使科學進步", "科學知識永遠不可質疑", "實驗無須設置對照組", "科研無須創意與想像"], "answer": 0, "reward": 30, "explanation": "對舊觀念抱持合理懷疑並驗證，是科學進步的動力。" },
+          { "id": 121, "question": "斯帕蘭札尼延長煮肉湯並熔接封口以改良實驗，展示哪項科學本質？", "options": ["須嘗試不同技術找更好方案", "只要合乎大眾看法便無須對照", "研究不能建基於前人成果", "結果不受技術設備影響"], "answer": 0, "reward": 35, "explanation": "科學家須發掘及嘗試不同技術方法以得出較佳研究方案。" },
+          { "id": 122, "question": "巴斯德使用 S 型瓶頸燒瓶進行肉湯實驗，精妙之處在於？", "options": ["同時隔絕空氣與塵粒", "容許空氣進入但困住帶微生物塵粒", "令肉湯無須煮沸亦無菌", "使肉湯自然產生微生物"], "answer": 1, "reward": 35, "explanation": "S 型瓶讓空氣接觸肉湯卻攔截帶菌塵粒，成功證偽自然發生。" },
+          { "id": 123, "question": "巴斯德最終把「自然發生」觀念證偽，說明了科學知識是？", "options": ["絕對不變的終極真理", "純靠想像力無須證據", "暫時性的且可以改變", "與前人研究完全無關"], "answer": 2, "reward": 30, "explanation": "科學知識是暫時性的，會隨新證據與技術發展而改變。" },
+          { "id": 124, "question": "海爾蒙特把種樹苗的乾泥盆蓋上 5 年，主要目的是？", "options": ["阻擋樹苗進行光合作用", "隔絕泥土接觸空氣", "加快樹苗的呼吸作用", "防止泥土流失或混入塵埃"], "answer": 3, "reward": 30, "explanation": "蓋上花盆屬預防措施，確保前後乾燥泥土質量量度準確。" },
+          { "id": 125, "question": "撰寫科學探究報告的「結論」時，下列哪項正確？", "options": ["緊扣假說，不加新資料亦不以偏概全", "加入未經測試的新推論", "只節錄支持假說的數據", "重抄一次所有實驗步驟"], "answer": 0, "reward": 25, "explanation": "結論應聯繫假說說明是否成立，不提供新資料亦不以偏概全。" }
+        ]
+      },
+      "chapter_1_en": {
+        "shortTitle": "Introducing biology",
+        "title": "Ch 1: Introducing biology",
+        "lang": "en",
+        "questions": [
+          { "id": 1101, "question": "Breathing out carbon dioxide from our lungs is an example of which life process?", "options": ["Irritability", "Respiration", "Growth", "Excretion"], "answer": 3, "reward": 25, "explanation": "Carbon dioxide is a metabolic waste; removing it from the body is excretion." },
+          { "id": 1102, "question": "Which life process maintains a relatively constant internal environment in an organism?", "options": ["Homeostasis", "Irritability", "Nutrition", "Reproduction"], "answer": 0, "reward": 20, "explanation": "Homeostasis keeps a relatively constant internal environment for cells to function normally." },
+          { "id": 1103, "question": "The ability of an organism to detect stimuli and respond to them is called:", "options": ["Irritability", "Homeostasis", "Excretion", "Respiration"], "answer": 0, "reward": 20, "explanation": "Irritability helps organisms find food, escape danger, and find mates." },
+          { "id": 1104, "question": "Which life process is carried out by plants but NOT by animals?", "options": ["Respiration", "Excretion", "Photosynthesis", "Reproduction"], "answer": 2, "reward": 20, "explanation": "Plants make their own food by photosynthesis, whereas animals obtain food from other organisms." },
+          { "id": 1105, "question": "Robot Sophia can talk and walk, yet is NOT a living organism because she cannot:", "options": ["Detect stimuli", "Respond to stimuli", "Move", "Reproduce, grow or respire"], "answer": 3, "reward": 30, "explanation": "Sophia can detect and respond to stimuli and move, but cannot reproduce, grow, obtain food, or respire." },
+          { "id": 1106, "question": "Why do biologists consider viruses borderline between living and non-living?", "options": ["They carry out photosynthesis", "They reproduce only inside living cells", "They respire in air alone", "They consist only of minerals"], "answer": 1, "reward": 30, "explanation": "Viruses show no vital functions outside host cells, but multiply rapidly inside living cells." },
+          { "id": 1107, "question": "What is the main purpose of breaking down food by respiration in cells?", "options": ["To release energy for life processes", "To remove metabolic waste directly", "To stop further growth", "To detect external stimuli"], "answer": 0, "reward": 25, "explanation": "Respiration breaks down food to release energy needed for growth, reproduction, and other life processes." },
+          { "id": 1108, "question": "Amy observes a Common Magpie. Which statement is NOT a scientific observation?", "options": ["It is 45 cm long", "It makes a chak-chak-chak sound", "It feeds on both insects and fruits", "It is a symbol of luck in Chinese culture"], "answer": 3, "reward": 25, "explanation": "Observations are made directly with senses or instruments; cultural luck is not an observation." },
+          { "id": 1109, "question": "Which investigation does NOT require proposing a hypothesis?", "options": ["Why fresh pineapple stops jelly setting", "Whether rice speeds up papaya ripening", "Change in Chinese white dolphin numbers over 10 years", "How bats avoid obstacles in the dark"], "answer": 2, "reward": 35, "explanation": "Investigations collecting descriptive data without explaining a cause do not require a hypothesis." },
+          { "id": 1110, "question": "Which statement best describes a hypothesis in the scientific method?", "options": ["An untestable personal belief", "A suggested explanation that can be tested", "A summary written only in the conclusion", "A fact unrelated to experiment design"], "answer": 1, "reward": 30, "explanation": "A hypothesis is a testable suggested explanation; a prediction follows from it ('If..., then...')." },
+          { "id": 1111, "question": "In a fair test, how many independent variables should be changed by the experimenter?", "options": ["Only one, with others kept constant", "As many as possible to save time", "At least two for comparison", "Zero, keep every factor identical"], "answer": 0, "reward": 25, "explanation": "Only one independent variable is changed while controlled variables are kept constant." },
+          { "id": 1112, "question": "John sprays vinegar on a cut apple to test if acid stops browning. Which is the best control?", "options": ["Leave the cut apple in air for 60 minutes", "Spray vinegar on a piece of pear", "Spray distilled water instead of vinegar", "Use a whole uncut apple"], "answer": 2, "reward": 30, "explanation": "The control omits only the factor under investigation, spraying the apple with distilled water instead of vinegar." },
+          { "id": 1113, "question": "Testing washing powders of different brands on stained cloth. Which are controlled variables? (1)Brand (2)Soaking time (3)Solution volume", "options": ["(1) only", "(1) and (2) only", "(2) and (3) only", "(1), (2) and (3)"], "answer": 2, "reward": 35, "explanation": "Brand is the independent variable; soaking time and solution volume must be kept constant." },
+          { "id": 1114, "question": "In investigating if rice speeds up the ripening of papayas, what is the dependent variable?", "options": ["Presence of rice in the container", "Rate of papaya ripening", "Initial ripeness of papayas", "Size of the transparent container"], "answer": 1, "reward": 35, "explanation": "The dependent variable is the rate of papaya ripening; daily yellowing observation measures it." },
+          { "id": 1115, "question": "In designing an investigation, what does an 'assumption' mean?", "options": ["A widely accepted scientific theory", "An 'If..., then...' prediction", "A conclusion supported by repeats", "Something accepted as true without proof"], "answer": 3, "reward": 30, "explanation": "An assumption is something accepted as true without any proof (e.g. both papayas are identical)." },
+          { "id": 1116, "question": "In Kelly's papaya test, why put plastic beads in the empty control container?", "options": ["To supply extra water to the papaya", "To make both papayas turn yellow evenly", "To keep air volume equal in both containers", "To speed up respiration in the control"], "answer": 2, "reward": 35, "explanation": "Plastic beads ensure the volume of air in the two containers is the same." },
+          { "id": 1117, "question": "How can we minimize subjectivity when judging how yellow the papayas turn?", "options": ["Use fewer papaya samples", "Use yellow reference cards to compare colour", "Delete unusual data points", "Cut open the papayas every day"], "answer": 1, "reward": 30, "explanation": "Using cards showing different degrees of yellow as a reference helps minimize subjectivity." },
+          { "id": 1118, "question": "If experimental results contradict the prediction, the hypothesis is falsified. What next?", "options": ["Alter the data to match the prediction", "Call the falsified idea a theory", "Remove the control set-up", "Revise the hypothesis or propose a new one"], "answer": 3, "reward": 25, "explanation": "When falsified, scientists revise the hypothesis or propose a new one and test again." },
+          { "id": 1119, "question": "In Redi's meat jar experiment (uncovered vs gauze-covered), what is the independent variable?", "options": ["Mass of the meat", "Whether flies are allowed to reach the meat", "Presence of air inside the jar", "Size of the glass jars"], "answer": 1, "reward": 30, "explanation": "Gauze stops flies while letting air in, so whether flies can reach the meat is the independent variable." },
+          { "id": 1120, "question": "Redi questioned spontaneous generation despite thousands of years of belief. Which NOS aspect is shown?", "options": ["Reasonable skepticism advances science", "Scientific beliefs can never be questioned", "Experiments need no control set-up", "Science requires no imagination"], "answer": 0, "reward": 30, "explanation": "Science advances through reasonable skepticism and testing existing ideas with evidence." },
+          { "id": 1121, "question": "Spallanzani boiled broth longer and sealed flasks by melting glass. This shows scientists must:", "options": ["Explore different techniques and methods", "Avoid controls if the public agrees", "Ignore earlier scientists' work", "Never modify classic apparatus"], "answer": 0, "reward": 35, "explanation": "Scientists have to explore using different techniques and methods to find a good solution to a problem." },
+          { "id": 1122, "question": "What was the clever design of Pasteur's flask with an S-shaped neck?", "options": ["Blocked both air and dust completely", "Allowed air in but trapped microbes on dust", "Made microbes appear without boiling", "Created spontaneous generation in air"], "answer": 1, "reward": 35, "explanation": "The S-shaped neck allowed air, but not microorganisms on dust particles, to reach the broth." },
+          { "id": 1123, "question": "Pasteur finally falsified spontaneous generation. This illustrates that scientific knowledge is:", "options": ["Absolute and never changes", "Based on intuition without evidence", "Tentative and subject to change", "Independent of past discoveries"], "answer": 2, "reward": 30, "explanation": "Scientific knowledge is tentative and subject to change when new evidence emerges." },
+          { "id": 1124, "question": "Why did van Helmont cover the pot of dry soil during his 5-year young tree experiment?", "options": ["To block photosynthesis in leaves", "To stop air reaching soil microbes", "To speed up root respiration", "To prevent soil loss or dust entering"], "answer": 3, "reward": 30, "explanation": "Covering the pot prevents soil loss or dust entering so dry soil mass measurements stay accurate." },
+          { "id": 1125, "question": "Which rule should be followed when writing the 'Conclusion' of a scientific report?", "options": ["Relate to the hypothesis with no new data", "Introduce untested new information", "Report only data supporting the guess", "Make broad generalizations beyond the data"], "answer": 0, "reward": 25, "explanation": "Relate the conclusion to the hypothesis. Do not introduce new information nor make generalizations." }
         ]
       },
       "chapter_2": {
         "shortTitle": "酶與代謝",
         "title": "單元二：酶與新陳代謝",
+        "lang": "zh",
         "questions": [
           { "id": 201, "question": "當極端高溫作用於人體內的酶時，會引致什麼變化？", "options": ["活性無限增加", "變性並失去活性", "轉化為底物", "分子量變大"], "answer": 1, "reward": 35, "explanation": "高溫破壞酶的立體構象及活性部位，導致不可逆變性。" },
           { "id": 202, "question": "酶在生物化學反應中的主要功能是？", "options": ["提供反應所需的能量", "降低反應所需活化能", "改變化學反應的平衡點", "增加生成物的總產量"], "answer": 1, "reward": 40, "explanation": "酶作為生物催化劑，能降低活化能並加快反應速率。" },
@@ -745,7 +790,9 @@
 
     const SCHOOL_EMAIL_DOMAIN = "@lstyoungkhl.edu.hk";
     const LAST_STUDENT_STORAGE_KEY = "hk_bio_crazy_taxi_last_student_v1";
+    const QUESTION_LANG_STORAGE_KEY = "hk_bio_crazy_taxi_lang_v1";
     let questionBank = JSON.parse(JSON.stringify(defaultQuestionBank));
+    let selectedQuestionLang = 'zh';
     let cloudLeaderboard = null;
     let cloudLeaderboardsByChapter = {};
     let cloudConnected = false;
@@ -4199,6 +4246,53 @@
       document.getElementById('auth-modal').classList.remove('hidden');
     }
 
+    function inferChapterLang(chKey, ch) {
+      if (ch && (ch.lang === 'en' || ch.lang === 'zh')) return ch.lang;
+      if (/_en$/i.test(String(chKey || ''))) return 'en';
+      const titleStr = String((ch && ch.title) || '');
+      if (titleStr && !/[\u4e00-\u9fff]/.test(titleStr)) return 'en';
+      return 'zh';
+    }
+
+    function setQuestionLang(lang) {
+      selectedQuestionLang = lang === 'en' ? 'en' : 'zh';
+      try { localStorage.setItem(QUESTION_LANG_STORAGE_KEY, selectedQuestionLang); } catch (_) {}
+
+      const authZh = document.getElementById('auth-lang-zh');
+      const authEn = document.getElementById('auth-lang-en');
+      const chZh = document.getElementById('chapter-lang-zh');
+      const chEn = document.getElementById('chapter-lang-en');
+
+      const activeBtnCls = 'px-3 py-1 rounded-lg text-xs font-black bg-yellow-400 text-slate-950 shadow cursor-pointer transition';
+      const idleBtnCls = 'px-3 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 border border-slate-600 hover:bg-slate-700 cursor-pointer transition';
+      const chActiveCls = 'px-3 py-1.5 rounded-lg text-xs font-black bg-yellow-400 text-slate-950 shadow cursor-pointer transition';
+      const chIdleCls = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-transparent text-slate-300 hover:bg-slate-800 cursor-pointer transition';
+
+      if (authZh && authEn) {
+        authZh.className = selectedQuestionLang === 'zh' ? activeBtnCls : idleBtnCls;
+        authEn.className = selectedQuestionLang === 'en' ? activeBtnCls : idleBtnCls;
+      }
+      if (chZh && chEn) {
+        chZh.className = selectedQuestionLang === 'zh' ? chActiveCls : chIdleCls;
+        chEn.className = selectedQuestionLang === 'en' ? chActiveCls : chIdleCls;
+      }
+
+      if (activeLeaderboardTab !== 'overall') {
+        const activeCh = questionBank[activeLeaderboardTab];
+        if (!activeCh || inferChapterLang(activeLeaderboardTab, activeCh) !== selectedQuestionLang) {
+          activeLeaderboardTab = 'overall';
+        }
+      }
+
+      renderLeaderboardTabs();
+      renderLeaderboard();
+
+      const chapterModal = document.getElementById('chapter-modal');
+      if (chapterModal && !chapterModal.classList.contains('hidden')) {
+        showChapterSelection();
+      }
+    }
+
     function filterChapterList(queryText) {
       showChapterSelection(queryText);
     }
@@ -4225,6 +4319,7 @@
         if (key === '__mistakes__') return;
         const ch = questionBank[key];
         if (!ch || !Array.isArray(ch.questions) || ch.questions.length === 0) return;
+        if (inferChapterLang(key, ch) !== selectedQuestionLang) return;
         const hay = `${key} ${ch.title || ''} ${ch.shortTitle || ''}`.toLowerCase();
         if (keyword && !hay.includes(keyword)) return;
 
@@ -4237,7 +4332,10 @@
       });
 
       if (renderedCount === 0) {
-        list.innerHTML = `<div class="col-span-full py-6 text-center text-xs text-slate-400">找不到符合「${escapeHtml(keyword)}」的課題</div>`;
+        const emptyText = keyword
+          ? `找不到符合「${escapeHtml(keyword)}」的課題`
+          : `暫未有${selectedQuestionLang === 'en' ? '英文' : '中文'}單元題庫`;
+        list.innerHTML = `<div class="col-span-full py-6 text-center text-xs text-slate-400">${emptyText}</div>`;
       }
 
       updateMistakeBadges();
@@ -5231,9 +5329,15 @@
       }
 
       if (selectEl) {
-        const chKeys = Object.keys(questionBank).filter(k => k !== '__mistakes__' && questionBank[k] && Array.isArray(questionBank[k].questions));
+        const chKeys = Object.keys(questionBank).filter(k =>
+          k !== '__mistakes__' &&
+          questionBank[k] &&
+          Array.isArray(questionBank[k].questions) &&
+          inferChapterLang(k, questionBank[k]) === selectedQuestionLang
+        );
+        const langTag = selectedQuestionLang === 'en' ? 'English' : '中文';
         const optionsHtml = [
-          `<option value="overall">📚 切換單元分榜（共 ${chKeys.length} 個單元）</option>`,
+          `<option value="overall">📚 切換${langTag}單元分榜（共 ${chKeys.length} 個單元）</option>`,
           ...chKeys.map(chKey => {
             const ch = questionBank[chKey] || {};
             const label = ch.title || ch.shortTitle || chKey;
@@ -5343,9 +5447,14 @@
         }
       } catch (_) {}
 
+      let savedLang = 'zh';
+      try {
+        const storedLang = localStorage.getItem(QUESTION_LANG_STORAGE_KEY);
+        if (storedLang === 'en' || storedLang === 'zh') savedLang = storedLang;
+      } catch (_) {}
+
       initMobileUXEnhancements();
-      renderLeaderboardTabs();
-      renderLeaderboard();
+      setQuestionLang(savedLang);
       updateMistakeBadges();
       syncFromGoogleSheet();
       initYouTubeBGM();
