@@ -395,9 +395,11 @@
 
       <!-- Floating Dynamic Joystick Visual (Hidden until screen is pressed) -->
       <div id="floating-joystick" class="fixed pointer-events-none hidden z-30" style="transform: translate(-50%, -50%);">
-        <div class="w-32 h-32 rounded-full border-2 border-pink-400/85 bg-slate-950/45 backdrop-blur-sm shadow-[0_0_24px_rgba(236,72,153,0.45)] flex items-center justify-center relative">
+        <div id="joystick-ring" class="w-32 h-32 rounded-full border-2 border-pink-400/85 bg-slate-950/45 backdrop-blur-sm shadow-[0_0_24px_rgba(236,72,153,0.45)] flex items-center justify-center relative transition-transform duration-75">
           <div class="absolute inset-2.5 rounded-full border border-white/15"></div>
-          <div id="joystick-knob" class="w-12 h-12 rounded-full bg-gradient-to-br from-yellow-300 via-pink-500 to-purple-600 border-2 border-white shadow-[0_4px_12px_rgba(0,0,0,0.6)] transition-transform duration-75"></div>
+          <span class="absolute left-2 text-[11px] font-black text-white/30 select-none">‹</span>
+          <span class="absolute right-2 text-[11px] font-black text-white/30 select-none">›</span>
+          <div id="joystick-knob" class="w-12 h-12 rounded-full bg-gradient-to-br from-yellow-300 via-pink-500 to-purple-600 border-2 border-white shadow-[0_4px_12px_rgba(0,0,0,0.6)] will-change-transform"></div>
         </div>
       </div>
 
@@ -3069,15 +3071,39 @@
       originX: 0,
       originY: 0,
       steerAnchorX: 0,
+      lastMoveX: 0,
+      steerDirTrend: 0,
+      steerPeakX: 0,
       lastLaneChangeTime: 0,
       throttle: 0,
       vecX: 0,
       vecY: 0
     };
 
+    function triggerMicroHaptic(pattern) {
+      try {
+        if (navigator && typeof navigator.vibrate === 'function') {
+          navigator.vibrate(pattern);
+        }
+      } catch (_) {}
+    }
+
+    function pulseJoystickFeedback() {
+      const ring = document.getElementById('joystick-ring');
+      if (!ring) return;
+      ring.style.transform = 'scale(1.07)';
+      ring.style.borderColor = '#facc15';
+      clearTimeout(ring._pulseTimer);
+      ring._pulseTimer = setTimeout(() => {
+        ring.style.transform = 'scale(1)';
+        ring.style.borderColor = '';
+      }, 90);
+    }
+
     function resetFloatingJoystick() {
       joystickState.active = false;
       joystickState.pointerId = null;
+      joystickState.steerDirTrend = 0;
       joystickState.throttle = 0;
       joystickState.vecX = 0;
       joystickState.vecY = 0;
@@ -3086,7 +3112,9 @@
       const el = document.getElementById('floating-joystick');
       const knob = document.getElementById('joystick-knob');
       if (el) el.classList.add('hidden');
-      if (knob) knob.style.transform = 'translate(0px, 0px)';
+      if (knob) {
+        knob.style.transform = 'translate3d(0px, 0px, 0)';
+      }
     }
 
     function setupControls() {
@@ -3144,9 +3172,10 @@
       const zone = document.getElementById('touch-joystick-zone');
       const joyEl = document.getElementById('floating-joystick');
       const knobEl = document.getElementById('joystick-knob');
-      const MAX_R = 56;
-      const LANE_SWIPE_PX = 44;
-      const LANE_COOLDOWN_MS = 220;
+      const MAX_R = 52;
+      const LANE_SWIPE_PX = 28;
+      const LANE_COOLDOWN_MS = 125;
+      const REVERSAL_RESET_PX = 10;
 
       if (zone && joyEl && knobEl) {
         zone.addEventListener('pointerdown', (ev) => {
@@ -3162,7 +3191,7 @@
           ev.preventDefault();
           try { zone.setPointerCapture(ev.pointerId); } catch (_) {}
 
-          const pad = 70;
+          const pad = 64;
           const clampedX = Math.max(pad, Math.min(window.innerWidth - pad, ev.clientX));
           const clampedY = Math.max(pad, Math.min(window.innerHeight - pad, ev.clientY));
 
@@ -3171,13 +3200,17 @@
           joystickState.originX = clampedX;
           joystickState.originY = clampedY;
           joystickState.steerAnchorX = ev.clientX;
-          joystickState.throttle = 0.65;
+          joystickState.lastMoveX = ev.clientX;
+          joystickState.steerDirTrend = 0;
+          joystickState.steerPeakX = ev.clientX;
+          joystickState.throttle = 0.72;
           joystickState.vecX = 0;
           joystickState.vecY = 0;
 
           joyEl.style.left = clampedX + 'px';
           joyEl.style.top = clampedY + 'px';
-          knobEl.style.transform = 'translate(0px, 0px)';
+          knobEl.style.transition = 'none';
+          knobEl.style.transform = 'translate3d(0px, 0px, 0)';
           joyEl.classList.remove('hidden');
 
           if (gamePhase === 2) {
@@ -3193,38 +3226,68 @@
           }
 
           ev.preventDefault();
-          const rawDx = ev.clientX - joystickState.originX;
-          const rawDy = ev.clientY - joystickState.originY;
+          let rawDx = ev.clientX - joystickState.originX;
+          let rawDy = ev.clientY - joystickState.originY;
           const dist = Math.hypot(rawDx, rawDy);
-          const scale = dist > MAX_R ? (MAX_R / dist) : 1;
-          const dx = rawDx * scale;
-          const dy = rawDy * scale;
+          let dx = rawDx;
+          let dy = rawDy;
 
-          knobEl.style.transform = `translate(${dx}px, ${dy}px)`;
+          // 超出外圈時啟用跟指浮動底座，避免手指滑太遠後反向難回頭
+          if (dist > MAX_R) {
+            const scale = MAX_R / dist;
+            dx = rawDx * scale;
+            dy = rawDy * scale;
+            const followPad = 48;
+            joystickState.originX = Math.max(followPad, Math.min(window.innerWidth - followPad, joystickState.originX + (rawDx - dx)));
+            joystickState.originY = Math.max(followPad, Math.min(window.innerHeight - followPad, joystickState.originY + (rawDy - dy)));
+            joyEl.style.left = joystickState.originX + 'px';
+            joyEl.style.top = joystickState.originY + 'px';
+          }
+
+          knobEl.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
           joystickState.vecX = dx / MAX_R;
           joystickState.vecY = dy / MAX_R;
 
           if (gamePhase === 2) {
-            // 中間輕觸為舒適巡航 (65%)，往上推全速 (100%)，明顯往下拉煞車
-            if (dy > 24) {
+            // 中間輕觸巡航 (72%)，上推加速至 100%，下拉明顯煞車
+            if (dy > 26) {
               joystickState.throttle = 0;
               keys.s = true;
-            } else if (dy < -16) {
-              const pushRatio = Math.min(1, (-dy - 16) / (MAX_R - 16));
-              joystickState.throttle = 0.65 + 0.35 * pushRatio;
+            } else if (dy < -14) {
+              const pushRatio = Math.min(1, (-dy - 14) / (MAX_R - 14));
+              joystickState.throttle = 0.72 + 0.28 * pushRatio;
               keys.s = false;
             } else {
-              joystickState.throttle = 0.65;
+              joystickState.throttle = 0.72;
               keys.s = false;
             }
 
-            // 橫向拖動需達 44px 且配合 220ms 冷卻，避免輕輕一撥連跳兩線
+            // 反向折返即時重置起點，消除回拉空窗；28px 脆感切線 + 125ms 防誤觸雙跳
+            const stepDx = ev.clientX - joystickState.lastMoveX;
+            joystickState.lastMoveX = ev.clientX;
+            if (Math.abs(stepDx) > 0.5) {
+              const stepDir = stepDx > 0 ? 1 : -1;
+              if (joystickState.steerDirTrend === 0) {
+                joystickState.steerDirTrend = stepDir;
+                joystickState.steerPeakX = ev.clientX;
+              } else if (stepDir === joystickState.steerDirTrend) {
+                if ((stepDir > 0 && ev.clientX > joystickState.steerPeakX) || (stepDir < 0 && ev.clientX < joystickState.steerPeakX)) {
+                  joystickState.steerPeakX = ev.clientX;
+                }
+              } else if (Math.abs(ev.clientX - joystickState.steerPeakX) >= REVERSAL_RESET_PX) {
+                joystickState.steerDirTrend = stepDir;
+                joystickState.steerAnchorX = joystickState.steerPeakX;
+                joystickState.steerPeakX = ev.clientX;
+              }
+            }
+
             const nowMs = Date.now();
             const steerDelta = ev.clientX - joystickState.steerAnchorX;
             if (Math.abs(steerDelta) >= LANE_SWIPE_PX && (nowMs - joystickState.lastLaneChangeTime >= LANE_COOLDOWN_MS)) {
               triggerLaneChange(steerDelta < 0 ? -1 : 1);
               joystickState.lastLaneChangeTime = nowMs;
               joystickState.steerAnchorX = ev.clientX;
+              joystickState.steerPeakX = ev.clientX;
             }
           }
         });
@@ -3276,6 +3339,8 @@
         currentLaneIndex = next;
         targetX = LANES[currentLaneIndex];
         playSwitchLaneSound();
+        triggerMicroHaptic(10);
+        pulseJoystickFeedback();
       }
     }
 
@@ -3502,13 +3567,13 @@
         }
 
         const prevX = taxiPhysics.x;
-        const latLerp = 1 - Math.pow(0.87, dt);
+        const latLerp = 1 - Math.pow(0.76, dt);
         taxiPhysics.x += (targetX - taxiPhysics.x) * latLerp;
         const latVel = (taxiPhysics.x - prevX) / dt;
 
         legoTaxiGroup.rotation.y = (taxiPhysics.x - targetX) * -0.075;
-        const rollLerp = 1 - Math.pow(0.80, dt);
-        taxiPhysics.bodyRoll += (latVel * -0.25 - taxiPhysics.bodyRoll) * rollLerp;
+        const rollLerp = 1 - Math.pow(0.72, dt);
+        taxiPhysics.bodyRoll += (latVel * -0.22 - taxiPhysics.bodyRoll) * rollLerp;
         legoTaxiGroup.rotation.z = taxiPhysics.bodyRoll;
 
         // Steer front wheels slightly
@@ -3704,6 +3769,7 @@
           lastQuizLaneIndex = (typeof item.laneIdx === 'number') ? item.laneIdx : currentLaneIndex;
 
           playCashPickupSound();
+          triggerMicroHaptic(15);
           cashPickedUp++;
 
           taxiPhysics.speed = 0;
@@ -3726,6 +3792,7 @@
           spawnFloatingScore('⚡ NITRO 加速!', 'text-cyan-300');
           taxiPhysics.speed = 0.54;
           activateNitro(2500);
+          triggerMicroHaptic([12, 22, 16]);
           showBriefNotice('boost-notify', 1300);
           break;
         }
@@ -3786,6 +3853,7 @@
       playCrashSound();
       playSpinoutSound();
       triggerSpinoutPenalty();
+      triggerMicroHaptic(35);
       showBriefNotice('crash-notify', 1400);
       spawnFloatingScore('💥 CRASH!', 'text-orange-400');
     }
