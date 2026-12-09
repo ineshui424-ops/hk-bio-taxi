@@ -245,66 +245,75 @@
     <div id="nitro-screen-flash" class="hidden absolute inset-0 bg-cyan-400/25 z-50 pointer-events-none"></div>
 
     <!-- 1. AUTH & LEADERBOARD MODAL (GTA VI VICE CITY POSTER STYLE) -->
-    <div id="auth-modal" class="pointer-events-auto absolute inset-0 gta-auth-bg backdrop-blur-md flex justify-center items-center p-3 sm:p-4 overflow-y-auto">
-      <div class="crazy-panel max-w-4xl w-full p-5 sm:p-6 md:p-8 flex flex-col md:flex-row gap-6 md:gap-8 relative overflow-y-auto max-h-[94dvh] my-auto">
+    <div id="auth-modal" class="pointer-events-auto absolute inset-0 gta-auth-bg backdrop-blur-md flex justify-center items-center p-3 sm:p-5 overflow-y-auto">
+      <div class="crazy-panel max-w-6xl w-full p-5 sm:p-7 md:p-9 flex flex-col md:flex-row gap-6 md:gap-8 relative overflow-y-auto max-h-[95dvh] my-auto">
 
         <div class="absolute top-0 left-0 right-0 h-2.5 checker-pattern"></div>
 
-        <div class="crazy-panel-inner flex-1 border-b md:border-b-0 md:border-r border-slate-700/80 pr-0 md:pr-8 pb-6 md:pb-0 pt-2">
-          <!-- GTA VI Inspired Stacked Logo Banner -->
-          <div class="gta-logo-card p-4 mb-4">
-            <div class="flex items-center justify-between gap-2 mb-1.5">
-              <span class="bg-black/80 text-pink-300 px-2.5 py-0.5 font-black rounded text-[10px] tracking-widest uppercase border border-pink-400/60">HKDSE BIO EDITION</span>
-              <span class="text-[10px] text-yellow-200 font-bold tracking-wider uppercase">🎵 BGM: 敢愛敢做</span>
+        <div class="crazy-panel-inner w-full md:w-[44%] border-b md:border-b-0 md:border-r border-slate-700/80 pr-0 md:pr-8 pb-6 md:pb-0 pt-2 flex flex-col justify-between">
+          <div>
+            <!-- GTA VI Inspired Stacked Logo Banner -->
+            <div class="gta-logo-card p-4 sm:p-5 mb-4">
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span class="bg-black/80 text-pink-300 px-2.5 py-0.5 font-black rounded text-[10px] tracking-widest uppercase border border-pink-400/60">HKDSE BIO EDITION</span>
+                <span class="text-[10px] text-yellow-200 font-bold tracking-wider uppercase">🎵 BGM: 敢愛敢做</span>
+              </div>
+              <div class="gta-logo-en text-2xl sm:text-3xl md:text-4xl lowercase mb-1.5">
+                crazy bio taxi
+              </div>
+              <h1 class="text-xl sm:text-2xl font-black arcade-title leading-snug">
+                香港生物科 3D <span class="gta-vice-text whitespace-nowrap ml-0.5">樂高的士</span>
+              </h1>
             </div>
-            <div class="gta-logo-en text-2xl sm:text-3xl md:text-4xl lowercase mb-1.5">
-              crazy bio taxi
-            </div>
-            <h1 class="text-xl sm:text-2xl font-black arcade-title leading-snug">
-              香港生物科 3D <span class="gta-vice-text whitespace-nowrap ml-0.5">樂高的士</span>
-            </h1>
+
+            <p class="text-slate-300 text-xs sm:text-[13px] mb-4 leading-relaxed">登上港式紅色的士，伴隨《敢愛敢做》熱血節奏沿維港霓虹街道飛馳！撿鈔票答生物題即狂跳表兼噴射 Nitro！</p>
+
+            <form id="auth-form" onsubmit="handleLogin(event)" class="space-y-3.5">
+              <div>
+                <label class="block text-xs font-bold text-pink-300 uppercase mb-1 tracking-wider">學校電郵 (School Email)</label>
+                <div class="crazy-input w-full rounded-xl flex items-center overflow-hidden focus-within:border-pink-400">
+                  <input type="text" id="input-email" required autocomplete="email" placeholder="只填 @ 前部份（例 s202401）" class="bg-transparent flex-1 min-w-0 px-3.5 py-2.5 text-sm text-yellow-300 placeholder-slate-500 focus:outline-none">
+                  <span class="shrink-0 text-cyan-300 font-mono text-xs px-3 py-2.5 bg-slate-950/75 border-l border-purple-500/40 select-none">@lstyoungkhl.edu.hk</span>
+                </div>
+                <span id="email-error" class="text-xs text-red-400 font-semibold hidden mt-1 block">請輸入有效校內電郵（只限 @lstyoungkhl.edu.hk；朋友試玩請按 Demo）</span>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-pink-300 uppercase mb-1 tracking-wider">班別及真實姓名 (Class &amp; Name)</label>
+                <input type="text" id="input-name" required maxlength="24" placeholder="例：4A05 陳大文（請填班別＋姓名）" class="crazy-input w-full rounded-xl px-4 py-2.5 text-sm">
+                <p class="text-[11px] text-slate-400 mt-1">💡 建議填寫「班別學號＋真實姓名」，方便老師於成績及錯題系統識別</p>
+              </div>
+              <button type="submit" class="crazy-btn w-full text-lg sm:text-xl lg:text-2xl py-3 px-4 rounded-xl transition tracking-wide uppercase mt-1 whitespace-nowrap">
+                START GAME 踩油門出發 🚖💨
+              </button>
+            </form>
           </div>
 
-          <p class="text-slate-300 text-xs mb-4 leading-relaxed">登上港式紅色的士，伴隨《敢愛敢做》熱血節奏沿維港霓虹街道飛馳！撿鈔票答生物題即狂跳表兼噴射 Nitro！</p>
-
-          <form id="auth-form" onsubmit="handleLogin(event)" class="space-y-3">
-            <div>
-              <label class="block text-xs font-bold text-pink-300 uppercase mb-1 tracking-wider">學校電郵 (School Email)</label>
-              <input type="email" id="input-email" required placeholder="student@school.edu.hk" class="crazy-input w-full rounded-xl px-4 py-2.5 text-sm">
-              <span id="email-error" class="text-xs text-red-400 font-semibold hidden mt-1 block">電郵格式需包含 @ 與 .edu.hk</span>
+          <div class="mt-4 pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="demo-play-btn" onclick="startDemoPlay()" title="朋友試玩 / Demo 模式（不上榜・免校內電郵）" class="bg-cyan-950/90 hover:bg-cyan-800 text-cyan-200 border border-cyan-400/70 px-3 py-1.5 rounded-lg font-bold transition cursor-pointer">⚡ Demo</button>
+              <button type="button" id="home-mistakes-btn" onclick="openMistakesModal('all')" class="bg-rose-900/70 hover:bg-rose-700 text-rose-200 border border-rose-500/60 px-2.5 py-1.5 rounded-lg font-bold transition cursor-pointer">📓 錯題簿 (0)</button>
+              <button type="button" id="home-mp3-btn" onclick="triggerMP3Upload()" class="bg-purple-900/70 hover:bg-purple-700 text-purple-200 border border-purple-400/60 px-2.5 py-1.5 rounded-lg font-bold transition cursor-pointer">🎵 匯入本機MP3</button>
             </div>
-            <div>
-              <label class="block text-xs font-bold text-pink-300 uppercase mb-1 tracking-wider">車手名字 (Driver Name)</label>
-              <input type="text" id="input-name" required maxlength="20" placeholder="陳大文" class="crazy-input w-full rounded-xl px-4 py-2.5 text-sm">
-            </div>
-            <button type="submit" class="crazy-btn w-full text-xl md:text-2xl py-3 rounded-xl transition tracking-wide uppercase mt-1">
-              START GAME 踩油門出發 🚖💨
-            </button>
-          </form>
-
-          <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div class="flex flex-wrap items-center gap-2.5">
-              <button type="button" onclick="fillDemoAccount()" class="text-cyan-300 hover:text-yellow-300 underline font-semibold transition cursor-pointer">⚡ 一鍵填入測試帳號</button>
-              <button type="button" id="home-mistakes-btn" onclick="openMistakesModal('all')" class="bg-rose-900/70 hover:bg-rose-700 text-rose-200 border border-rose-500/60 px-2.5 py-1 rounded-lg font-bold transition cursor-pointer">📓 錯題簿 (0)</button>
-              <button type="button" id="home-mp3-btn" onclick="triggerMP3Upload()" class="bg-purple-900/70 hover:bg-purple-700 text-purple-200 border border-purple-400/60 px-2.5 py-1 rounded-lg font-bold transition cursor-pointer">🎵 匯入本機MP3</button>
-            </div>
-            <span class="text-slate-400">操作：WASD / 方向鍵 / E 上車</span>
+            <span class="text-slate-400 text-[11px]">操作：WASD / 方向鍵 / E 上車</span>
           </div>
         </div>
 
-        <div class="crazy-panel-inner flex-1 flex flex-col pt-2">
+        <div class="crazy-panel-inner w-full md:w-[56%] flex flex-col pt-2 min-w-0">
           <div class="flex justify-between items-center mb-1">
-            <h2 class="text-xl font-bold text-yellow-400 italic flex items-center gap-2">🏆 車資排行榜 TOP 10</h2>
+            <h2 class="text-xl sm:text-2xl font-bold text-yellow-400 italic flex items-center gap-2">🏆 車資排行榜 TOP 10</h2>
             <span id="leaderboard-mode-badge" class="text-xs bg-slate-700 text-cyan-300 px-2 py-0.5 rounded font-mono font-bold">LOCAL</span>
           </div>
-          <div id="leaderboard-sync-msg" class="text-[11px] text-cyan-300/90 font-mono mb-1.5 truncate">📚 準備載入題庫與排行榜...</div>
-          <div id="leaderboard-tabs" class="flex items-center gap-1.5 overflow-x-auto pb-2 mb-1.5">
-            <button type="button" onclick="selectLeaderboardTab('overall')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-yellow-400 text-slate-950 whitespace-nowrap shrink-0 shadow">🏆 總榜</button>
+          <div id="leaderboard-sync-msg" class="text-[11px] text-cyan-300/90 font-mono mb-2 truncate">📚 準備載入題庫與排行榜...</div>
+          <div id="leaderboard-tabs" class="flex flex-wrap sm:flex-nowrap items-center gap-2 mb-2.5">
+            <button type="button" id="lb-tab-overall-btn" onclick="selectLeaderboardTab('overall')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-yellow-400 text-slate-950 whitespace-nowrap shrink-0 shadow cursor-pointer transition">🏆 總榜</button>
+            <select id="leaderboard-chapter-select" onchange="selectLeaderboardTab(this.value)" class="flex-1 min-w-0 bg-slate-800/95 text-slate-200 border border-slate-600 focus:border-yellow-400 focus:outline-none rounded-xl px-3 py-1.5 text-xs font-semibold cursor-pointer">
+              <option value="overall">📚 切換單元分榜（全部課題）</option>
+            </select>
           </div>
-          <div class="flex-1 bg-slate-900/90 rounded-2xl p-4 border-2 border-yellow-400/40 overflow-y-auto max-h-56 md:max-h-72 shadow-inner">
-            <table class="w-full text-left text-xs">
+          <div class="flex-1 bg-slate-900/90 rounded-2xl p-4 border-2 border-yellow-400/40 overflow-y-auto max-h-72 md:max-h-[400px] shadow-inner">
+            <table class="w-full text-left text-xs sm:text-[13px]">
               <thead class="text-cyan-400 border-b border-slate-700">
-                <tr><th class="pb-2">排名</th><th class="pb-2">學生姓名</th><th class="pb-2">單元</th><th class="pb-2 text-right">車資總額</th></tr>
+                <tr><th class="pb-2.5">排名</th><th class="pb-2.5">學生姓名</th><th class="pb-2.5">單元</th><th class="pb-2.5 text-right">車資總額</th></tr>
               </thead>
               <tbody id="leaderboard-body" class="divide-y divide-slate-800 text-slate-200">
                 <tr><td colspan="4" class="py-6 text-center text-slate-500">載入排行榜數據中...</td></tr>
@@ -316,17 +325,21 @@
     </div>
 
     <!-- 2. CHAPTER SELECTION MODAL -->
-    <div id="chapter-modal" class="pointer-events-auto hidden absolute inset-0 bg-sky-950/80 backdrop-blur-md flex justify-center items-center p-4 overflow-y-auto">
-      <div class="crazy-panel max-w-lg w-full p-7 text-center shadow-2xl relative overflow-hidden my-auto">
+    <div id="chapter-modal" class="pointer-events-auto hidden absolute inset-0 bg-sky-950/80 backdrop-blur-md flex justify-center items-center p-3 sm:p-5 overflow-y-auto">
+      <div class="crazy-panel max-w-4xl w-full p-5 sm:p-7 text-center shadow-2xl relative overflow-hidden my-auto max-h-[94dvh] flex flex-col">
         <div class="absolute top-0 left-0 right-0 h-2.5 checker-pattern"></div>
-        <div class="crazy-panel-inner pt-2">
-          <h2 class="text-3xl font-black arcade-title mb-1">選擇生物科單元</h2>
+        <div class="crazy-panel-inner pt-2 flex flex-col min-h-0">
+          <h2 class="text-2xl sm:text-3xl font-black arcade-title mb-1">選擇生物科單元</h2>
           <p class="text-slate-300 text-xs mb-2">選擇 HKDSE 考核主題以展開 60 秒積木軌道競速</p>
-          <p id="chapter-sync-status" class="text-[11px] text-cyan-300 font-mono mb-4">📚 使用內建離線題庫（即時可玩）</p>
-          <div id="chapter-list" class="space-y-2.5 max-h-80 overflow-y-auto pr-1"></div>
-          <div class="mt-4 flex flex-col gap-2 items-center">
-            <button id="chapter-mistakes-btn" onclick="openMistakesModal('all')" class="w-full bg-rose-950/90 hover:bg-rose-800 text-rose-200 border-2 border-rose-500/70 font-bold py-2.5 px-4 rounded-xl text-xs transition cursor-pointer hidden">📓 查看我的錯題簿 / 錯題特訓 (0 題)</button>
-            <button onclick="backToAuthFromChapter()" class="text-xs text-slate-400 hover:text-yellow-300 underline cursor-pointer">← 返回更改車手資料</button>
+          <div id="chapter-demo-banner" class="hidden mb-2 mx-auto max-w-xl px-3 py-1.5 rounded-xl bg-cyan-950/85 border border-cyan-400/60 text-cyan-200 text-xs font-bold">⚡ Demo 模式進行中（成績不會計入排行榜及老師統計）</div>
+          <p id="chapter-sync-status" class="text-[11px] text-cyan-300 font-mono mb-3">📚 使用內建離線題庫（即時可玩）</p>
+          <div class="mb-3 max-w-md w-full mx-auto">
+            <input type="text" id="chapter-search-input" oninput="filterChapterList(this.value)" placeholder="🔍 搜尋單元名稱或關鍵字..." class="crazy-input w-full rounded-xl px-4 py-2 text-xs sm:text-sm">
+          </div>
+          <div id="chapter-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-[52dvh] overflow-y-auto pr-1 text-left"></div>
+          <div class="mt-4 pt-2 border-t border-slate-800/80 flex flex-wrap gap-3 justify-between items-center">
+            <button onclick="backToAuthFromChapter()" class="text-xs text-slate-400 hover:text-yellow-300 underline cursor-pointer">← 返回主畫面 / 更改資料</button>
+            <button id="chapter-mistakes-btn" onclick="openMistakesModal('all')" class="bg-rose-950/90 hover:bg-rose-800 text-rose-200 border-2 border-rose-500/70 font-bold py-2 px-4 rounded-xl text-xs transition cursor-pointer hidden">📓 查看我的錯題簿 / 錯題特訓 (0 題)</button>
           </div>
         </div>
       </div>
@@ -538,6 +551,7 @@
               <span id="end-cash-picked" class="font-bold text-green-400 shrink-0">—</span>
             </div>
           </div>
+          <div id="end-demo-notice" class="hidden mb-3 px-3 py-1.5 rounded-xl bg-cyan-950/85 border border-cyan-400/60 text-cyan-200 text-xs font-bold text-center slide-up-delay-2">⚡ Demo 模式：本局成績不會計入排行榜及老師統計</div>
           <div id="end-badge" class="text-center mb-3.5 sm:mb-4 slide-up-delay-3 leading-snug"></div>
           <button id="endgame-mistakes-btn" onclick="openMistakesModal('session')" class="w-full mb-3 bg-rose-900/90 hover:bg-rose-700 text-rose-100 font-bold py-2.5 sm:py-3 px-4 rounded-xl border-2 border-rose-400/80 shadow-lg transition text-xs sm:text-sm cursor-pointer slide-up-delay-3 leading-snug">📓 檢視錯題簿（本局 0 題）</button>
           <div class="flex flex-col sm:flex-row gap-2.5 sm:gap-3 slide-up-delay-4">
@@ -684,6 +698,8 @@
       }
     };
 
+    const SCHOOL_EMAIL_DOMAIN = "@lstyoungkhl.edu.hk";
+    const LAST_STUDENT_STORAGE_KEY = "hk_bio_crazy_taxi_last_student_v1";
     let questionBank = JSON.parse(JSON.stringify(defaultQuestionBank));
     let cloudLeaderboard = null;
     let cloudLeaderboardsByChapter = {};
@@ -691,7 +707,7 @@
     let activeLeaderboardTab = 'overall';
     let sessionMistakes = [];
     let currentMistakeTab = 'session';
-    let currentStudent = { email: "", name: "" };
+    let currentStudent = { email: "", name: "", isDemo: false };
     let selectedChapterKey = "chapter_1";
     let questionDeck = [];
 
@@ -3914,25 +3930,52 @@
     /* =========================================================================
        5. GAME FLOW & TRANSITIONS
        ========================================================================= */
-    function fillDemoAccount() {
-      document.getElementById('input-email').value = 'demo@hkbiology.edu.hk';
-      document.getElementById('input-name').value = '維港車神';
+    function isDemoModeSession() {
+      if (currentStudent && currentStudent.isDemo) return true;
+      const em = String((currentStudent && currentStudent.email) || '').trim().toLowerCase();
+      return !em.endsWith(SCHOOL_EMAIL_DOMAIN);
+    }
+
+    function startDemoPlay() {
       document.getElementById('email-error').classList.add('hidden');
+      currentStudent = { email: 'demo@guest.local', name: 'Demo', isDemo: true };
+      document.getElementById('auth-modal').classList.add('hidden');
+      const searchEl = document.getElementById('chapter-search-input');
+      if (searchEl) searchEl.value = '';
+      showChapterSelection();
+      initWebAudio();
     }
 
     function handleLogin(e) {
       e.preventDefault();
-      const email = document.getElementById('input-email').value.trim();
+      let rawEmail = document.getElementById('input-email').value.trim().toLowerCase();
       const name = document.getElementById('input-name').value.trim();
 
-      if (!email.includes('@') || !email.toLowerCase().endsWith('.edu.hk')) {
+      if (rawEmail.includes('@')) {
+        if (!rawEmail.endsWith(SCHOOL_EMAIL_DOMAIN)) {
+          document.getElementById('email-error').classList.remove('hidden');
+          return;
+        }
+        rawEmail = rawEmail.slice(0, -SCHOOL_EMAIL_DOMAIN.length);
+      }
+
+      if (!rawEmail || /\s/.test(rawEmail) || rawEmail.includes('@')) {
         document.getElementById('email-error').classList.remove('hidden');
         return;
       }
+
+      const email = rawEmail + SCHOOL_EMAIL_DOMAIN;
+      document.getElementById('input-email').value = rawEmail;
       document.getElementById('email-error').classList.add('hidden');
 
-      currentStudent = { email, name };
+      currentStudent = { email, name, isDemo: false };
+      try {
+        localStorage.setItem(LAST_STUDENT_STORAGE_KEY, JSON.stringify({ prefix: rawEmail, name: name }));
+      } catch (_) {}
+
       document.getElementById('auth-modal').classList.add('hidden');
+      const searchEl = document.getElementById('chapter-search-input');
+      if (searchEl) searchEl.value = '';
       showChapterSelection();
       initWebAudio();
     }
@@ -3949,21 +3992,46 @@
       document.getElementById('auth-modal').classList.remove('hidden');
     }
 
-    function showChapterSelection() {
+    function filterChapterList(queryText) {
+      showChapterSelection(queryText);
+    }
+
+    function showChapterSelection(filterQuery) {
       const modal = document.getElementById('chapter-modal');
       const list = document.getElementById('chapter-list');
+      const searchInput = document.getElementById('chapter-search-input');
+      const demoBanner = document.getElementById('chapter-demo-banner');
+      if (demoBanner) {
+        demoBanner.classList.toggle('hidden', !isDemoModeSession());
+      }
+
+      const keyword = String(
+        typeof filterQuery === 'string'
+          ? filterQuery
+          : (searchInput ? searchInput.value : '')
+      ).trim().toLowerCase();
+
       list.innerHTML = '';
+      let renderedCount = 0;
 
       Object.keys(questionBank).forEach(key => {
         if (key === '__mistakes__') return;
         const ch = questionBank[key];
         if (!ch || !Array.isArray(ch.questions) || ch.questions.length === 0) return;
+        const hay = `${key} ${ch.title || ''} ${ch.shortTitle || ''}`.toLowerCase();
+        if (keyword && !hay.includes(keyword)) return;
+
+        renderedCount += 1;
         const btn = document.createElement('button');
-        btn.className = 'w-full bg-slate-800 hover:bg-amber-400 text-slate-100 hover:text-slate-900 font-bold py-3.5 px-4 rounded-xl shadow border-2 border-slate-700 hover:border-amber-400 transition text-sm text-left flex justify-between items-center cursor-pointer';
-        btn.innerHTML = `<span>${escapeHtml(ch.title)}</span> <span class="text-xs bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-700 font-mono text-yellow-400">${ch.questions.length} 題</span>`;
+        btn.className = 'w-full h-full bg-slate-800/95 hover:bg-amber-400 text-slate-100 hover:text-slate-900 font-bold py-3 px-3.5 rounded-xl shadow border-2 border-slate-700 hover:border-amber-400 transition text-xs sm:text-sm text-left flex justify-between items-center gap-2 cursor-pointer';
+        btn.innerHTML = `<span class="leading-snug">${escapeHtml(ch.title)}</span> <span class="text-[11px] bg-slate-900 px-2 py-1 rounded-lg border border-slate-700 font-mono text-yellow-400 shrink-0">${ch.questions.length} 題</span>`;
         btn.onclick = () => startGameWithChapter(key);
         list.appendChild(btn);
       });
+
+      if (renderedCount === 0) {
+        list.innerHTML = `<div class="col-span-full py-6 text-center text-xs text-slate-400">找不到符合「${escapeHtml(keyword)}」的課題</div>`;
+      }
 
       updateMistakeBadges();
       modal.classList.remove('hidden');
@@ -4369,10 +4437,17 @@
       spawnEndgameConfetti();
       playEndgameFanfare();
       updateMistakeBadges();
-      if (selectedChapterKey !== '__mistakes__') {
+      const isDemo = isDemoModeSession();
+      const endDemoNotice = document.getElementById('end-demo-notice');
+      if (endDemoNotice) {
+        endDemoNotice.classList.toggle('hidden', !isDemo);
+      }
+      if (!isDemo && selectedChapterKey !== '__mistakes__') {
         saveLocalLeaderboardEntry();
       }
-      submitScoreToGAS();
+      if (!isDemo) {
+        submitScoreToGAS();
+      }
     }
 
     /* =========================================================================
@@ -4645,7 +4720,7 @@
     }
 
     function saveLocalLeaderboardEntry() {
-      if (selectedChapterKey === '__mistakes__') return;
+      if (isDemoModeSession() || selectedChapterKey === '__mistakes__') return;
       const chObj = questionBank[selectedChapterKey] || {};
       const chShort = chObj.shortTitle || chObj.title || selectedChapterKey;
       const list = loadLeaderboardData();
@@ -4846,7 +4921,7 @@
     }
 
     async function submitScoreToGAS() {
-      if (!isGasConfigured()) {
+      if (isDemoModeSession() || !isGasConfigured()) {
         return;
       }
 
@@ -4928,30 +5003,37 @@
     }
 
     function renderLeaderboardTabs() {
-      const container = document.getElementById('leaderboard-tabs');
-      if (!container) return;
+      const overallBtn = document.getElementById('lb-tab-overall-btn');
+      const selectEl = document.getElementById('leaderboard-chapter-select');
+      if (!overallBtn && !selectEl) return;
 
       if (activeLeaderboardTab !== 'overall' && !questionBank[activeLeaderboardTab]) {
         activeLeaderboardTab = 'overall';
       }
 
-      const tabs = [{ key: 'overall', label: '🏆 總榜' }];
-      Object.keys(questionBank).forEach(chKey => {
-        if (chKey === '__mistakes__') return;
-        const ch = questionBank[chKey] || {};
-        tabs.push({
-          key: chKey,
-          label: ch.shortTitle || ch.title || chKey
-        });
-      });
+      if (overallBtn) {
+        const isOverall = activeLeaderboardTab === 'overall';
+        overallBtn.className = isOverall
+          ? 'px-3 py-1.5 rounded-xl text-xs font-bold bg-yellow-400 text-slate-950 whitespace-nowrap shrink-0 shadow cursor-pointer transition'
+          : 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800/90 text-slate-300 hover:bg-slate-700 border border-slate-600 whitespace-nowrap shrink-0 cursor-pointer transition';
+      }
 
-      container.innerHTML = tabs.map(t => {
-        const isActive = t.key === activeLeaderboardTab;
-        const cls = isActive
-          ? 'bg-yellow-400 text-slate-950 shadow font-bold'
-          : 'bg-slate-800/90 text-slate-300 hover:bg-slate-700 border border-slate-700 font-semibold';
-        return `<button type="button" onclick="selectLeaderboardTab('${escapeHtml(t.key)}')" class="px-2.5 py-1 rounded-full text-[11px] whitespace-nowrap shrink-0 transition ${cls}">${escapeHtml(t.label)}</button>`;
-      }).join('');
+      if (selectEl) {
+        const chKeys = Object.keys(questionBank).filter(k => k !== '__mistakes__' && questionBank[k] && Array.isArray(questionBank[k].questions));
+        const optionsHtml = [
+          `<option value="overall">📚 切換單元分榜（共 ${chKeys.length} 個單元）</option>`,
+          ...chKeys.map(chKey => {
+            const ch = questionBank[chKey] || {};
+            const label = ch.title || ch.shortTitle || chKey;
+            return `<option value="${escapeHtml(chKey)}">📘 ${escapeHtml(label)}</option>`;
+          })
+        ];
+        selectEl.innerHTML = optionsHtml.join('');
+        selectEl.value = activeLeaderboardTab;
+        selectEl.className = activeLeaderboardTab === 'overall'
+          ? 'flex-1 min-w-0 bg-slate-800/95 text-slate-200 border border-slate-600 focus:border-yellow-400 focus:outline-none rounded-xl px-3 py-1.5 text-xs font-semibold cursor-pointer'
+          : 'flex-1 min-w-0 bg-amber-400/15 text-yellow-300 border border-yellow-400/80 focus:border-yellow-400 focus:outline-none rounded-xl px-3 py-1.5 text-xs font-bold cursor-pointer';
+      }
     }
 
     function deduplicateBestEntries(list) {
@@ -5036,6 +5118,19 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
+      try {
+        const savedStudentRaw = localStorage.getItem(LAST_STUDENT_STORAGE_KEY);
+        if (savedStudentRaw) {
+          const savedStudent = JSON.parse(savedStudentRaw);
+          if (savedStudent && savedStudent.prefix) {
+            document.getElementById('input-email').value = savedStudent.prefix;
+          }
+          if (savedStudent && savedStudent.name) {
+            document.getElementById('input-name').value = savedStudent.name;
+          }
+        }
+      } catch (_) {}
+
       renderLeaderboardTabs();
       renderLeaderboard();
       updateMistakeBadges();
