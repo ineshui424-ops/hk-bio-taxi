@@ -2602,7 +2602,13 @@
       for (let i = 0; i < dashCount; i++) {
         const a0 = thetaStart + (i + 0.2) * (thetaLength / dashCount);
         const aLen = (thetaLength / dashCount) * 0.52;
+        const aMid = a0 + aLen * 0.5;
+        const entryProgress = isRightCurve
+          ? ((thetaStart + thetaLength - aMid) / thetaLength)
+          : ((aMid - thetaStart) / thetaLength);
         [-LANE_DIV_X, LANE_DIV_X].forEach(u => {
+          // Avoid criss-crossing inner dashed lane lines inside overlapping fork flare
+          if (opts.skipInnerDivUntil && u > 0 && entryProgress < opts.skipInnerDivUntil) return;
           const rLine = R + u;
           const dash = new THREE.Mesh(
             new THREE.RingGeometry(rLine - 0.15, rLine + 0.15, 2, 1, a0, aLen),
@@ -2612,7 +2618,7 @@
           dash.position.set(cx, roadY + 0.022, cz);
           group.add(dash);
 
-          const studA = a0 + aLen * 0.5;
+          const studA = aMid;
           const stud = new THREE.Mesh(assets.catEyeGeo, assets.catEyeMat);
           stud.position.set(cx + rLine * Math.cos(studA), roadY + 0.028, cz - rLine * Math.sin(studA));
           group.add(stud);
@@ -2847,14 +2853,16 @@
           roadY: 0.002,
           sidewalkSides: [-1],
           curbSides: [-1],
-          lamps: true
+          lamps: true,
+          skipInnerDivUntil: 0.68
         });
         addCurvedRoadSlice(group, FORK_RADIUS, -28, FORK_RADIUS, Math.PI - FORK_ANGLE, FORK_ANGLE, true, {
           roadY: 0.006,
           overlapMat: true,
           sidewalkSides: [-1],
           curbSides: [-1],
-          lamps: false
+          lamps: true,
+          skipInnerDivUntil: 0.68
         });
 
         const cF = Math.cos(FORK_ANGLE);
@@ -2871,12 +2879,30 @@
         addStraightRoadSlice(rightArm, 0, -20, { overlapMat: true, sidewalkSides: [1], curbSides: [1], buildingSide: 'right', pedestrians: true });
         group.add(rightArm);
 
-        // Compact fork splitter beacon well past V-gap (z = -47) so it never blocks road entry
-        const island = createLegoBrick(1.8, 0.8, 2.6, LEGO_YELLOW, 2, 2);
-        island.position.set(0, 0.4, -47);
-        const chevron = createGlowSprite(0x22d3ee, 4.0, 0.7);
-        chevron.position.set(0, 2.1, -47);
-        group.add(island, chevron);
+        // Clean V-gore white chevron buffer + splitter island placed past true road separation (z = -62.5)
+        for (let gi = 0; gi < 3; gi++) {
+          const gz = -55.2 - gi * 2.0;
+          const gw = 0.5 + gi * 0.9;
+          const bar = new THREE.Mesh(new THREE.PlaneGeometry(gw, 0.35), assets.zebraMat);
+          bar.rotation.x = -Math.PI / 2;
+          bar.position.set(0, 0.025, gz);
+          group.add(bar);
+        }
+        [-1, 1].forEach(sideSign => {
+          const border = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 6.2), assets.zebraMat);
+          border.rotation.x = -Math.PI / 2;
+          border.rotation.z = sideSign * -0.26;
+          border.position.set(sideSign * 0.95, 0.025, -57.2);
+          group.add(border);
+        });
+
+        const island = createLegoBrick(1.8, 0.8, 3.2, LEGO_YELLOW, 2, 2);
+        island.position.set(0, 0.4, -63.0);
+        const islandTop = createLegoBrick(1.4, 0.35, 2.2, LEGO_RED, 2, 1);
+        islandTop.position.set(0, 0.98, -63.0);
+        const chevron = createGlowSprite(0x22d3ee, 4.2, 0.75);
+        chevron.position.set(0, 2.4, -63.0);
+        group.add(island, islandTop, chevron);
 
         // Glowing Left/Right Lane Carpets
         addColoredLaneCarpet(group, -5.5, -4, -24, assets.carpetPinkMat, assets.arrowLeftMat);
@@ -3699,6 +3725,8 @@
       }
 
       activeSeg = trackSegments[taxiTrack.segIndex];
+      const prevWorldX = typeof taxiPhysics.worldX === 'number' ? taxiPhysics.worldX : taxiPhysics.x;
+      const prevWorldZ = typeof taxiPhysics.worldZ === 'number' ? taxiPhysics.worldZ : taxiPhysics.z;
       const pose = activeSeg ? sampleSegmentPose(activeSeg, taxiTrack.s, taxiPhysics.x) : { x: taxiPhysics.x, z: taxiPhysics.z, yaw: 0 };
       taxiPhysics.worldX = pose.x;
       taxiPhysics.worldZ = pose.z;
@@ -3767,7 +3795,7 @@
         nitroSpeedLines.rotation.y = pose.yaw;
       }
 
-      checkCashPickupsCollision(dt);
+      checkCashPickupsCollision(dt, prevWorldX, prevWorldZ);
       checkBoostPadsCollision();
     }
 
@@ -3798,9 +3826,21 @@
       });
     }
 
-    function checkCashPickupsCollision(dt) {
+    function pointToSegmentDist2D(px, pz, ax, az, bx, bz) {
+      const abx = bx - ax;
+      const abz = bz - az;
+      const lenSq = abx * abx + abz * abz;
+      if (lenSq < 1e-6) return Math.hypot(px - bx, pz - bz);
+      const t = Math.max(0, Math.min(1, ((px - ax) * abx + (pz - az) * abz) / lenSq));
+      const cx = ax + t * abx;
+      const cz = az + t * abz;
+      return Math.hypot(px - cx, pz - cz);
+    }
+
+    function checkCashPickupsCollision(dt, prevWX, prevWZ) {
       const worldPos = new THREE.Vector3();
-      const now = Date.now();
+      const startX = (typeof prevWX === 'number') ? prevWX : taxiPhysics.worldX;
+      const startZ = (typeof prevWZ === 'number') ? prevWZ : taxiPhysics.worldZ;
 
       for (let i = 0; i < cashPickups.length; i++) {
         const item = cashPickups[i];
@@ -3810,11 +3850,8 @@
         item.mesh.rotation.y += 0.045 * dt;
         item.mesh.position.y = item.baseY + Math.sin(worldClock * 4 + i) * 0.18;
 
-        // Post-quiz grace: never trigger another quiz immediately in the same lane right after answering
-        if (now - lastQuizEndTime < 2200 && item.laneIdx === lastQuizLaneIndex) continue;
-
-        const dist = Math.hypot(worldPos.x - taxiPhysics.worldX, worldPos.z - taxiPhysics.worldZ);
-        if (dist < 2.7) {
+        const dist = pointToSegmentDist2D(worldPos.x, worldPos.z, startX, startZ, taxiPhysics.worldX, taxiPhysics.worldZ);
+        if (dist < 2.85) {
           item.active = false;
           item.mesh.visible = false;
           lastQuizLaneIndex = (typeof item.laneIdx === 'number') ? item.laneIdx : currentLaneIndex;
@@ -4758,12 +4795,12 @@
       unmuteAfterQuiz();
       lastQuizEndTime = Date.now();
 
-      // Clear any same-lane cash pickup within 52m so the very next second on the same lane won't immediately interrupt again
+      // Clear any same-lane cash pickup immediately ahead (<40m) so resuming won't double-trigger on the spot
       const wp = new THREE.Vector3();
       cashPickups.forEach(c => {
         if (!c.active || !c.mesh || c.laneIdx !== currentLaneIndex) return;
         c.mesh.getWorldPosition(wp);
-        if (Math.hypot(wp.x - taxiPhysics.worldX, wp.z - taxiPhysics.worldZ) < 52) {
+        if (Math.hypot(wp.x - taxiPhysics.worldX, wp.z - taxiPhysics.worldZ) < 40) {
           c.active = false;
           c.mesh.visible = false;
         }
@@ -4774,6 +4811,13 @@
         activateNitro(NITRO_DURATION);
         spawnFloatingScore(`+HK$ ${gained.toFixed(0)} ⚡ NITRO!`, 'text-green-300');
       } else {
+        nitroActive = false;
+        nitroEndTime = 0;
+        document.getElementById('turbo-badge').classList.add('hidden');
+        document.getElementById('nitro-gauge-wrap').classList.add('hidden');
+        document.getElementById('nitro-screen-flash').classList.add('hidden');
+        if (nitroFlameLeft) nitroFlameLeft.visible = false;
+        if (nitroFlameRight) nitroFlameRight.visible = false;
         playSpinoutSound();
         triggerSpinoutPenalty();
         showPenaltyNotification();
