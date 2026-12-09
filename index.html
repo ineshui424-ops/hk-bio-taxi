@@ -252,6 +252,8 @@
       #quiz-question { font-size: 0.95rem !important; margin-bottom: 8px !important; line-height: 1.35 !important; }
       .quiz-options-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem; }
       #quiz-feedback { margin-top: 8px !important; padding: 8px 10px !important; }
+      #chapter-modal-card { padding: 14px 18px !important; }
+      #chapter-list { min-height: 120px !important; max-height: 48dvh !important; }
     }
 
     /* Narrow Portrait Phones (width <= 420px) */
@@ -374,23 +376,24 @@
     </div>
 
     <!-- 2. CHAPTER SELECTION MODAL -->
-    <div id="chapter-modal" class="pointer-events-auto hidden absolute inset-0 bg-sky-950/80 backdrop-blur-md flex justify-center items-center p-3 sm:p-5 overflow-y-auto">
-      <div class="crazy-panel max-w-4xl w-full p-5 sm:p-7 text-center shadow-2xl relative overflow-hidden my-auto max-h-[94dvh] flex flex-col">
+    <div id="chapter-modal" class="pointer-events-auto hidden absolute inset-0 bg-sky-950/80 backdrop-blur-md flex justify-center items-center p-2.5 sm:p-5 overflow-y-auto">
+      <div id="chapter-modal-card" class="crazy-panel max-w-6xl w-full p-5 sm:p-7 lg:p-8 text-center shadow-2xl relative overflow-hidden my-auto max-h-[92dvh] flex flex-col">
         <div class="absolute top-0 left-0 right-0 h-2.5 checker-pattern"></div>
-        <div class="crazy-panel-inner pt-2 flex flex-col min-h-0">
+        <div class="crazy-panel-inner pt-2 flex-1 flex flex-col min-h-0">
           <h2 class="text-2xl sm:text-3xl font-black arcade-title mb-1">選擇生物科單元</h2>
           <p class="text-slate-300 text-xs mb-2">選擇 HKDSE 考核主題以展開 60 秒積木軌道競速</p>
           <div id="chapter-demo-banner" class="hidden mb-2 mx-auto max-w-xl px-3 py-1.5 rounded-xl bg-cyan-950/85 border border-cyan-400/60 text-cyan-200 text-xs font-bold">⚡ Demo 模式進行中（成績不會計入排行榜及老師統計）</div>
           <p id="chapter-sync-status" class="text-[11px] text-cyan-300 font-mono mb-3">📚 使用內建離線題庫（即時可玩）</p>
-          <div class="mb-3 max-w-2xl w-full mx-auto flex flex-wrap sm:flex-nowrap items-center gap-2">
-            <div class="flex items-center gap-1 bg-slate-900/90 border border-slate-700 rounded-xl p-1 shrink-0 mx-auto sm:mx-0">
-              <button type="button" id="chapter-lang-zh" onclick="setQuestionLang('zh')" class="px-3 py-1.5 rounded-lg text-xs font-black bg-yellow-400 text-slate-950 shadow cursor-pointer transition">中文題庫</button>
-              <button type="button" id="chapter-lang-en" onclick="setQuestionLang('en')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-transparent text-slate-300 hover:bg-slate-800 cursor-pointer transition">English</button>
+          <div class="mb-3.5 w-full flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+            <div class="flex items-center gap-1 bg-slate-900/90 border border-slate-700 rounded-xl p-1 shrink-0 justify-center sm:justify-start">
+              <button type="button" id="chapter-cat-all" onclick="setChapterCategory('all')" class="px-3.5 py-1.5 rounded-lg text-xs font-black bg-yellow-400 text-slate-950 shadow cursor-pointer transition whitespace-nowrap">全部</button>
+              <button type="button" id="chapter-cat-zh" onclick="setChapterCategory('zh')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-transparent text-slate-300 hover:bg-slate-800 cursor-pointer transition whitespace-nowrap">中文題庫</button>
+              <button type="button" id="chapter-cat-en" onclick="setChapterCategory('en')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-transparent text-slate-300 hover:bg-slate-800 cursor-pointer transition whitespace-nowrap">English</button>
             </div>
-            <input type="text" id="chapter-search-input" oninput="filterChapterList(this.value)" placeholder="🔍 搜尋單元名稱或關鍵字..." class="crazy-input flex-1 min-w-0 rounded-xl px-4 py-2 text-xs sm:text-sm">
+            <input type="text" id="chapter-search-input" oninput="filterChapterList(this.value)" placeholder="🔍 搜尋單元名稱或關鍵字 (Search units)..." class="crazy-input flex-1 min-w-0 rounded-xl px-4 py-2 text-xs sm:text-sm">
           </div>
-          <div id="chapter-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-[52dvh] overflow-y-auto pr-1 text-left"></div>
-          <div class="mt-4 pt-2 border-t border-slate-800/80 flex flex-wrap gap-3 justify-between items-center">
+          <div id="chapter-list" class="flex-1 min-h-[220px] sm:min-h-[320px] max-h-[60dvh] sm:max-h-[64dvh] overflow-y-auto pr-1.5 text-left space-y-4"></div>
+          <div class="mt-4 pt-3 border-t border-slate-800/80 flex flex-wrap gap-3 justify-between items-center">
             <button onclick="backToAuthFromChapter()" class="text-xs text-slate-400 hover:text-yellow-300 underline cursor-pointer">← 返回主畫面 / 更改資料</button>
             <button id="chapter-mistakes-btn" onclick="openMistakesModal('all')" class="bg-rose-950/90 hover:bg-rose-800 text-rose-200 border-2 border-rose-500/70 font-bold py-2 px-4 rounded-xl text-xs transition cursor-pointer hidden">📓 查看我的錯題簿 / 錯題特訓 (0 題)</button>
           </div>
@@ -793,6 +796,7 @@
     const QUESTION_LANG_STORAGE_KEY = "hk_bio_crazy_taxi_lang_v1";
     let questionBank = JSON.parse(JSON.stringify(defaultQuestionBank));
     let selectedQuestionLang = 'zh';
+    let selectedChapterCategory = 'all';
     let cloudLeaderboard = null;
     let cloudLeaderboardsByChapter = {};
     let cloudConnected = false;
@@ -4260,21 +4264,13 @@
 
       const authZh = document.getElementById('auth-lang-zh');
       const authEn = document.getElementById('auth-lang-en');
-      const chZh = document.getElementById('chapter-lang-zh');
-      const chEn = document.getElementById('chapter-lang-en');
 
       const activeBtnCls = 'px-3 py-1 rounded-lg text-xs font-black bg-yellow-400 text-slate-950 shadow cursor-pointer transition';
       const idleBtnCls = 'px-3 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 border border-slate-600 hover:bg-slate-700 cursor-pointer transition';
-      const chActiveCls = 'px-3 py-1.5 rounded-lg text-xs font-black bg-yellow-400 text-slate-950 shadow cursor-pointer transition';
-      const chIdleCls = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-transparent text-slate-300 hover:bg-slate-800 cursor-pointer transition';
 
       if (authZh && authEn) {
         authZh.className = selectedQuestionLang === 'zh' ? activeBtnCls : idleBtnCls;
         authEn.className = selectedQuestionLang === 'en' ? activeBtnCls : idleBtnCls;
-      }
-      if (chZh && chEn) {
-        chZh.className = selectedQuestionLang === 'zh' ? chActiveCls : chIdleCls;
-        chEn.className = selectedQuestionLang === 'en' ? chActiveCls : chIdleCls;
       }
 
       if (activeLeaderboardTab !== 'overall') {
@@ -4293,8 +4289,62 @@
       }
     }
 
+    function setChapterCategory(cat) {
+      selectedChapterCategory = (cat === 'zh' || cat === 'en') ? cat : 'all';
+      if (selectedChapterCategory === 'zh' || selectedChapterCategory === 'en') {
+        setQuestionLang(selectedChapterCategory);
+      }
+      showChapterSelection();
+    }
+
+    function updateChapterCategoryButtons(zhTotal, enTotal) {
+      const catAll = document.getElementById('chapter-cat-all');
+      const catZh = document.getElementById('chapter-cat-zh');
+      const catEn = document.getElementById('chapter-cat-en');
+      const activeCls = 'px-3.5 py-1.5 rounded-lg text-xs font-black bg-yellow-400 text-slate-950 shadow cursor-pointer transition whitespace-nowrap';
+      const idleCls = 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-transparent text-slate-300 hover:bg-slate-800 cursor-pointer transition whitespace-nowrap';
+
+      if (catAll) {
+        catAll.textContent = `全部 (${zhTotal + enTotal})`;
+        catAll.className = selectedChapterCategory === 'all' ? activeCls : idleCls;
+      }
+      if (catZh) {
+        catZh.textContent = `中文題庫 (${zhTotal})`;
+        catZh.className = selectedChapterCategory === 'zh' ? activeCls : idleCls;
+      }
+      if (catEn) {
+        catEn.textContent = `English (${enTotal})`;
+        catEn.className = selectedChapterCategory === 'en' ? activeCls : idleCls;
+      }
+    }
+
     function filterChapterList(queryText) {
       showChapterSelection(queryText);
+    }
+
+    function renderChapterGroupSection(listContainer, headingText, badgeText, badgeCls, entries) {
+      const section = document.createElement('div');
+      section.className = 'space-y-2';
+
+      const header = document.createElement('div');
+      header.className = 'flex items-center justify-between border-b border-slate-800/90 pb-1.5 px-0.5';
+      header.innerHTML = `<span class="text-xs sm:text-sm font-black tracking-wide text-slate-200">${escapeHtml(headingText)}</span><span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${badgeCls}">${escapeHtml(badgeText)}</span>`;
+      section.appendChild(header);
+
+      const grid = document.createElement('div');
+      grid.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 content-start';
+
+      entries.forEach(({ key, ch, lang }) => {
+        const btn = document.createElement('button');
+        btn.className = 'w-full bg-slate-800/95 hover:bg-amber-400 text-slate-100 hover:text-slate-900 font-bold py-3 px-4 rounded-xl shadow border-2 border-slate-700 hover:border-amber-400 transition text-xs sm:text-sm text-left flex justify-between items-center gap-3 cursor-pointer';
+        const unitCountLabel = lang === 'en' ? `${ch.questions.length} Qs` : `${ch.questions.length} 題`;
+        btn.innerHTML = `<span class="leading-snug">${escapeHtml(ch.title)}</span> <span class="text-[11px] bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-700 font-mono text-yellow-400 shrink-0">${unitCountLabel}</span>`;
+        btn.onclick = () => startGameWithChapter(key);
+        grid.appendChild(btn);
+      });
+
+      section.appendChild(grid);
+      listContainer.appendChild(section);
     }
 
     function showChapterSelection(filterQuery) {
@@ -4312,30 +4362,60 @@
           : (searchInput ? searchInput.value : '')
       ).trim().toLowerCase();
 
-      list.innerHTML = '';
-      let renderedCount = 0;
+      const allZh = [];
+      const allEn = [];
 
       Object.keys(questionBank).forEach(key => {
         if (key === '__mistakes__') return;
         const ch = questionBank[key];
         if (!ch || !Array.isArray(ch.questions) || ch.questions.length === 0) return;
-        if (inferChapterLang(key, ch) !== selectedQuestionLang) return;
-        const hay = `${key} ${ch.title || ''} ${ch.shortTitle || ''}`.toLowerCase();
-        if (keyword && !hay.includes(keyword)) return;
-
-        renderedCount += 1;
-        const btn = document.createElement('button');
-        btn.className = 'w-full h-full bg-slate-800/95 hover:bg-amber-400 text-slate-100 hover:text-slate-900 font-bold py-3 px-3.5 rounded-xl shadow border-2 border-slate-700 hover:border-amber-400 transition text-xs sm:text-sm text-left flex justify-between items-center gap-2 cursor-pointer';
-        btn.innerHTML = `<span class="leading-snug">${escapeHtml(ch.title)}</span> <span class="text-[11px] bg-slate-900 px-2 py-1 rounded-lg border border-slate-700 font-mono text-yellow-400 shrink-0">${ch.questions.length} 題</span>`;
-        btn.onclick = () => startGameWithChapter(key);
-        list.appendChild(btn);
+        const lang = inferChapterLang(key, ch);
+        const item = { key, ch, lang };
+        if (lang === 'en') allEn.push(item);
+        else allZh.push(item);
       });
+
+      updateChapterCategoryButtons(allZh.length, allEn.length);
+
+      const matchesKeyword = (item) => {
+        if (!keyword) return true;
+        const hay = `${item.key} ${item.ch.title || ''} ${item.ch.shortTitle || ''}`.toLowerCase();
+        return hay.includes(keyword);
+      };
+
+      const filteredZh = allZh.filter(matchesKeyword);
+      const filteredEn = allEn.filter(matchesKeyword);
+
+      list.innerHTML = '';
+      let renderedCount = 0;
+
+      if ((selectedChapterCategory === 'all' || selectedChapterCategory === 'zh') && filteredZh.length > 0) {
+        renderChapterGroupSection(
+          list,
+          '📖 中文題庫（HKDSE 中文版）',
+          `${filteredZh.length} 個單元`,
+          'bg-amber-400/15 text-amber-300 border-amber-400/40',
+          filteredZh
+        );
+        renderedCount += filteredZh.length;
+      }
+
+      if ((selectedChapterCategory === 'all' || selectedChapterCategory === 'en') && filteredEn.length > 0) {
+        renderChapterGroupSection(
+          list,
+          '🌐 English Version',
+          `${filteredEn.length} Unit${filteredEn.length > 1 ? 's' : ''}`,
+          'bg-cyan-400/15 text-cyan-300 border-cyan-400/40',
+          filteredEn
+        );
+        renderedCount += filteredEn.length;
+      }
 
       if (renderedCount === 0) {
         const emptyText = keyword
           ? `找不到符合「${escapeHtml(keyword)}」的課題`
-          : `暫未有${selectedQuestionLang === 'en' ? '英文' : '中文'}單元題庫`;
-        list.innerHTML = `<div class="col-span-full py-6 text-center text-xs text-slate-400">${emptyText}</div>`;
+          : `暫未有${selectedChapterCategory === 'en' ? '英文' : (selectedChapterCategory === 'zh' ? '中文' : '')}單元題庫`;
+        list.innerHTML = `<div class="py-10 text-center text-xs sm:text-sm text-slate-400">${emptyText}</div>`;
       }
 
       updateMistakeBadges();
