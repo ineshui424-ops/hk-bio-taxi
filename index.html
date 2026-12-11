@@ -1689,6 +1689,7 @@
     let frontWheelHubs = [], allWheelMeshes = [], brakeLightMats = [];
     let turnSignalLeftMats = [], turnSignalRightMats = [], turnSignalLeftGlows = [], turnSignalRightGlows = [];
     let turnSignalDir = 0, turnSignalStartTime = 0, turnSignalEndTime = 0;
+    let prevSegTurnDir = 0, segTurnStartTime = 0;
     let minimapCtx;
 
     let nitroFlameLeft = null;
@@ -4266,7 +4267,6 @@
         turnSignalDir = dir;
         turnSignalStartTime = Date.now();
         turnSignalEndTime = turnSignalStartTime + 920;
-        playSwitchLaneSound();
         triggerMicroHaptic(10);
         pulseJoystickFeedback();
       }
@@ -4438,6 +4438,17 @@
       }
     }
 
+    function getActiveTurnDirection(seg) {
+      if (!seg) return 0;
+      if (seg.type === 'turnLeft' || seg.type === 'softLeft') return -1;
+      if (seg.type === 'turnRight' || seg.type === 'softRight') return 1;
+      if (seg.type === 'fork' || seg.type === 'crossroad') {
+        if (seg.chosenBranch === 'left') return -1;
+        if (seg.chosenBranch === 'right') return 1;
+      }
+      return 0;
+    }
+
     function shortAngleDiff(a, b) {
       return Math.atan2(Math.sin(b - a), Math.cos(b - a));
     }
@@ -4544,23 +4555,13 @@
         w.rotation.x -= taxiPhysics.speed * 0.85 * dt;
       });
 
-      // Brake lights glow bright when braking + Amber turn signal blinkers + Underbody Nitro neon pulse
+      // Brake lights glow bright when braking + Underbody Nitro neon pulse (turn signals updated after activeSeg check)
       brakeLightMats.forEach(m => {
         m.emissiveIntensity = keys.s ? 2.4 : 0.65;
       });
       taxiTailGlows.forEach(g => {
         g.material.opacity = keys.s ? 0.92 : 0.42;
       });
-      if (turnSignalDir !== 0 && now >= turnSignalEndTime) {
-        turnSignalDir = 0;
-      }
-      const blinkerOn = (turnSignalDir !== 0) && (Math.floor((now - turnSignalStartTime) / 145) % 2 === 0);
-      const leftOn = blinkerOn && turnSignalDir < 0;
-      const rightOn = blinkerOn && turnSignalDir > 0;
-      turnSignalLeftMats.forEach(m => { m.emissiveIntensity = leftOn ? 3.2 : 0.08; });
-      turnSignalLeftGlows.forEach(g => { g.material.opacity = leftOn ? 0.92 : 0.0; });
-      turnSignalRightMats.forEach(m => { m.emissiveIntensity = rightOn ? 3.2 : 0.08; });
-      turnSignalRightGlows.forEach(g => { g.material.opacity = rightOn ? 0.92 : 0.0; });
       if (taxiUnderglowMat) {
         if (nitroActive) {
           taxiUnderglowMat.color.setHex(0x22d3ee);
@@ -4599,7 +4600,6 @@
         }
         activeSeg.chosenBranch = chosen;
         activeSeg.length = getBranchLength(activeSeg.type, chosen);
-        playSwitchLaneSound();
         if (chosen !== activeSeg.defaultBranch) {
           rebuildUpcomingTrackAfter(taxiTrack.segIndex);
         }
@@ -4615,6 +4615,24 @@
       }
 
       activeSeg = trackSegments[taxiTrack.segIndex];
+      // 轉左／轉右彎道、分岔及十字路口轉向 ＋ 往左／右轉線皆自動閃爍對應方向指揮燈（無轉線音效）
+      if (turnSignalDir !== 0 && now >= turnSignalEndTime) {
+        turnSignalDir = 0;
+      }
+      const segTurnDir = (now >= spinOutEndTime) ? getActiveTurnDirection(activeSeg) : 0;
+      if (segTurnDir !== prevSegTurnDir) {
+        prevSegTurnDir = segTurnDir;
+        if (segTurnDir !== 0) segTurnStartTime = now;
+      }
+      const activeBlinkDir = (turnSignalDir !== 0) ? turnSignalDir : segTurnDir;
+      const activeBlinkStart = (turnSignalDir !== 0) ? turnSignalStartTime : segTurnStartTime;
+      const blinkerOn = (activeBlinkDir !== 0) && (Math.floor((now - activeBlinkStart) / 145) % 2 === 0);
+      const leftOn = blinkerOn && activeBlinkDir < 0;
+      const rightOn = blinkerOn && activeBlinkDir > 0;
+      turnSignalLeftMats.forEach(m => { m.emissiveIntensity = leftOn ? 3.2 : 0.08; });
+      turnSignalLeftGlows.forEach(g => { g.material.opacity = leftOn ? 0.92 : 0.0; });
+      turnSignalRightMats.forEach(m => { m.emissiveIntensity = rightOn ? 3.2 : 0.08; });
+      turnSignalRightGlows.forEach(g => { g.material.opacity = rightOn ? 0.92 : 0.0; });
       const prevWorldX = typeof taxiPhysics.worldX === 'number' ? taxiPhysics.worldX : taxiPhysics.x;
       const prevWorldZ = typeof taxiPhysics.worldZ === 'number' ? taxiPhysics.worldZ : taxiPhysics.z;
       const pose = activeSeg ? sampleSegmentPose(activeSeg, taxiTrack.s, taxiPhysics.x) : { x: taxiPhysics.x, z: taxiPhysics.z, yaw: 0 };
@@ -5567,6 +5585,8 @@
       turnSignalDir = 0;
       turnSignalStartTime = 0;
       turnSignalEndTime = 0;
+      prevSegTurnDir = 0;
+      segTurnStartTime = 0;
       turnSignalLeftMats.forEach(m => { m.emissiveIntensity = 0.08; });
       turnSignalLeftGlows.forEach(g => { g.material.opacity = 0.0; });
       turnSignalRightMats.forEach(m => { m.emissiveIntensity = 0.08; });
