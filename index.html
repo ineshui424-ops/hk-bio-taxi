@@ -2653,12 +2653,22 @@
 
       [-1, 1].forEach(side => {
         const sigX = side * 1.12;
+        const sMat = new THREE.MeshStandardMaterial({ color: 0x451a03, emissive: 0xf59e0b, emissiveIntensity: 0.0 });
+        const gMat = new THREE.SpriteMaterial({
+          map: assets.glowTex,
+          color: 0xfbbf24,
+          transparent: true,
+          opacity: 0.92,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        });
         [-2.32, 2.32].forEach(sigZ => {
-          const sMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.08 });
-          const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 0.12), sMat);
+          const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.22, 0.14), sMat);
           lamp.position.set(sigX, 0.72, sigZ);
-          const sGlow = createGlowSprite(0xfbbf24, 1.9, 0.0);
-          sGlow.position.set(side * 1.14, 0.72, sigZ + (sigZ > 0 ? 0.14 : -0.14));
+          const sGlow = new THREE.Sprite(gMat);
+          sGlow.scale.set(2.0, 2.0, 1);
+          sGlow.visible = false;
+          sGlow.position.set(side * 1.14, 0.72, sigZ + (sigZ > 0 ? 0.16 : -0.16));
           legoTaxiGroup.add(lamp, sGlow);
           if (side < 0) {
             turnSignalLeftMats.push(sMat);
@@ -4629,10 +4639,16 @@
       const blinkerOn = (activeBlinkDir !== 0) && (Math.floor((now - activeBlinkStart) / 145) % 2 === 0);
       const leftOn = blinkerOn && activeBlinkDir < 0;
       const rightOn = blinkerOn && activeBlinkDir > 0;
-      turnSignalLeftMats.forEach(m => { m.emissiveIntensity = leftOn ? 3.2 : 0.08; });
-      turnSignalLeftGlows.forEach(g => { g.material.opacity = leftOn ? 0.92 : 0.0; });
-      turnSignalRightMats.forEach(m => { m.emissiveIntensity = rightOn ? 3.2 : 0.08; });
-      turnSignalRightGlows.forEach(g => { g.material.opacity = rightOn ? 0.92 : 0.0; });
+      turnSignalLeftMats.forEach(m => {
+        m.color.setHex(leftOn ? 0xfde047 : 0x451a03);
+        m.emissiveIntensity = leftOn ? 3.5 : 0.0;
+      });
+      turnSignalLeftGlows.forEach(g => { g.visible = leftOn; });
+      turnSignalRightMats.forEach(m => {
+        m.color.setHex(rightOn ? 0xfde047 : 0x451a03);
+        m.emissiveIntensity = rightOn ? 3.5 : 0.0;
+      });
+      turnSignalRightGlows.forEach(g => { g.visible = rightOn; });
       const prevWorldX = typeof taxiPhysics.worldX === 'number' ? taxiPhysics.worldX : taxiPhysics.x;
       const prevWorldZ = typeof taxiPhysics.worldZ === 'number' ? taxiPhysics.worldZ : taxiPhysics.z;
       const pose = activeSeg ? sampleSegmentPose(activeSeg, taxiTrack.s, taxiPhysics.x) : { x: taxiPhysics.x, z: taxiPhysics.z, yaw: 0 };
@@ -5587,10 +5603,10 @@
       turnSignalEndTime = 0;
       prevSegTurnDir = 0;
       segTurnStartTime = 0;
-      turnSignalLeftMats.forEach(m => { m.emissiveIntensity = 0.08; });
-      turnSignalLeftGlows.forEach(g => { g.material.opacity = 0.0; });
-      turnSignalRightMats.forEach(m => { m.emissiveIntensity = 0.08; });
-      turnSignalRightGlows.forEach(g => { g.material.opacity = 0.0; });
+      turnSignalLeftMats.forEach(m => { m.color.setHex(0x451a03); m.emissiveIntensity = 0.0; });
+      turnSignalLeftGlows.forEach(g => { g.visible = false; });
+      turnSignalRightMats.forEach(m => { m.color.setHex(0x451a03); m.emissiveIntensity = 0.0; });
+      turnSignalRightGlows.forEach(g => { g.visible = false; });
 
       if (playerGroup) {
         playerGroup.position.set(playerPos.x, playerPos.y, playerPos.z);
