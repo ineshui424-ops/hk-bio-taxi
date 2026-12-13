@@ -4450,9 +4450,7 @@
 
     function getActiveTurnDirection(seg) {
       if (!seg) return 0;
-      if (seg.type === 'turnLeft' || seg.type === 'softLeft') return -1;
-      if (seg.type === 'turnRight' || seg.type === 'softRight') return 1;
-      if (seg.type === 'fork' || seg.type === 'crossroad') {
+      if (seg.type === 'crossroad') {
         if (seg.chosenBranch === 'left') return -1;
         if (seg.chosenBranch === 'right') return 1;
       }
@@ -6028,7 +6026,7 @@
       if (!noRank && selectedChapterKey !== '__mistakes__') {
         saveLocalLeaderboardEntry();
       }
-      if (!noRank) {
+      if (!isDemoModeSession()) {
         submitScoreToGAS();
       }
     }
@@ -6506,13 +6504,14 @@
     }
 
     async function submitScoreToGAS() {
-      if (isNoRankSession() || !isGasConfigured()) {
+      if (isDemoModeSession() || !isGasConfigured()) {
         return;
       }
 
+      const isTeacherNoRank = Boolean(currentStudent && currentStudent.noRank);
       const letters = ['A', 'B', 'C', 'D'];
       const chObj = questionBank[selectedChapterKey] || {};
-      const mistakesPayload = (Array.isArray(sessionMistakes) ? sessionMistakes : []).map(m => {
+      const mistakesPayload = isTeacherNoRank ? [] : (Array.isArray(sessionMistakes) ? sessionMistakes : []).map(m => {
         const opts = Array.isArray(m.options) ? m.options : [];
         const selIdx = Number(m.lastSelectedIdx);
         const ansIdx = Number(m.answer);
